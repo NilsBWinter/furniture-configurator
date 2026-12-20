@@ -1,22 +1,25 @@
-import store from '../store';
 import {
-	Shelf,
-	BoxDimensions,
-	Box,
+	type Shelf,
+	type BoxDimensions,
+	type Box,
 	Connector,
-	ProcessingArea,
+	type ProcessingArea,
 	isValidLongHeight,
 	isValidLongWidth,
 	isValidShortHeight,
 	isValidShortWidth,
 	isValidLongDepth,
-	Machine,
+	type Machine,
+	roundSize,
 } from './calculator';
+
+// Unique per page load; random ids could collide and then move or delete the wrong box
+let nextBoxId = 1;
 
 /**
  * Function to create a new Box fitting to the shelf giving the smallest possible box Dimensions
  *
- * @param shelf shelf in wich the box should be belong
+ * @param shelf shelf the box belongs to
  * @param possibleBoxDimensions possible Dimensions for Boxes of the shelf to be compatible witch each other
  */
 export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
@@ -24,10 +27,10 @@ export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
 		height: boxDimensions.heights[0],
 		width: boxDimensions.widths[0],
 		depth: shelf.depth ? shelf.depth : 0,
-		
+
 		possibleBoxDimensions: boxDimensions,
 
-		id: getRandomInt(1, 9999),
+		id: nextBoxId++,
 		x: 0,
 		y: 0,
 
@@ -46,7 +49,6 @@ export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
 			return box.possibleBoxDimensions.heights.length;
 		},
 
-
 		connectorLeft: false,
 		connectorRight: false,
 
@@ -58,7 +60,6 @@ export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
 		},
 
 		backSide: false,
-
 
 		get content() {
 			return `Compartment ${box.h}.${box.w}`;
@@ -73,7 +74,7 @@ export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
 
 /**
  * Function to create a Testbox to test the functionality & Grid
- * @param shelf shelf in wich the box should be belong
+ * @param shelf shelf the box belongs to
  * @param possibleBoxDimensions possible Dimensions for Boxes of the shelf to be compatible witch each other
  * @param gridX GridX Position
  * @param gridY GridY Position
@@ -81,10 +82,10 @@ export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
  * @param width width of the Box
  */
 export function createTestBox(shelf: Shelf, possibleBoxDimensions: BoxDimensions, gridX: number, gridY: number, height: number, width: number) {
-    const box = createBox(shelf, possibleBoxDimensions);
+	const box = createBox(shelf, possibleBoxDimensions);
 
-    box.x = gridX;
-    box.y = gridY;
+	box.x = gridX;
+	box.y = gridY;
 	box.height = height;
 	box.width = width;
 	// box.noMove = true;
@@ -96,7 +97,7 @@ export function createTestBox(shelf: Shelf, possibleBoxDimensions: BoxDimensions
  * Function to create a new Box into the given Box Array
  *
  * @param boxes Boxes Array to push the Box in
- * @param shelf Shelf to wich the Boxes Array belongs
+ * @param shelf Shelf the boxes array belongs to
  * @param possibleBoxDimensions possible Box Dimensions of the Shelf
  */
 export function createBoxToArray(boxes: Box[], shelf: Shelf, possibleBoxDimensions: BoxDimensions): void {
@@ -122,13 +123,17 @@ export function calculatePossibleBasicBoxDimensions(shelf: Shelf, machine: Machi
 	const shelfWidth = shelf.width ? shelf.width : 0;
 
 	rangeSteps.forEach((step) => {
-		const height = shelfHeight / step;
-		const width = shelfWidth / step;
-		if (isValidLongHeight(shelf, machine, height)) longHeights.push(height);
-		if (isValidLongWidth(shelf, machine, width)) longWidths.push(width);
+		// Only steps that give an exact size on the size grid (e.g. not 2000 / 3)
+		const height = roundSize(shelfHeight / step);
+		const width = roundSize(shelfWidth / step);
+		const exactHeight = Math.abs(height * step - shelfHeight) < 1e-6;
+		const exactWidth = Math.abs(width * step - shelfWidth) < 1e-6;
 
-		if (isValidShortHeight(shelf, machine, height)) shortHeights.push(height);
-		if (isValidShortWidth(shelf, machine, width)) shortWidths.push(width);
+		if (exactHeight && isValidLongHeight(shelf, machine, height)) longHeights.push(height);
+		if (exactWidth && isValidLongWidth(shelf, machine, width)) longWidths.push(width);
+
+		if (exactHeight && isValidShortHeight(shelf, machine, height)) shortHeights.push(height);
+		if (exactWidth && isValidShortWidth(shelf, machine, width)) shortWidths.push(width);
 	});
 
 	if (!isValidLongDepth(shelf, machine, depth))
@@ -145,7 +150,6 @@ export function calculatePossibleBasicBoxDimensions(shelf: Shelf, machine: Machi
 		};
 }
 
-
 /**
  * Function to calculate all possible Box Dimensions based on a base Box
  *
@@ -159,11 +163,11 @@ export function calculatePossibleUserBoxDimensions(shelf: Shelf, processingArea:
 	const shelfWidth = shelf.width ? shelf.width : 0;
 
 	rangeSteps.forEach((step) => {
-		const height = basicBox.height * step;
-		const width = basicBox.width * step;
-		if (basicBox.height * step <= shelfHeight) heights.push(height);
-		if (basicBox.width * step <= shelfWidth) widths.push(width);
-	})
+		const height = roundSize(basicBox.height * step);
+		const width = roundSize(basicBox.width * step);
+		if (height <= shelfHeight) heights.push(height);
+		if (width <= shelfWidth) widths.push(width);
+	});
 	return {
 		heights: heights,
 		widths: widths,
@@ -171,24 +175,35 @@ export function calculatePossibleUserBoxDimensions(shelf: Shelf, processingArea:
 	};
 }
 
-export function updatBoxDimensions(box: Box, newBoxDimesnions: BoxDimensions): void {
-	box.possibleBoxDimensions = newBoxDimesnions;
+export function updateBoxDimensions(box: Box, newBoxDimensions: BoxDimensions): void {
+	box.possibleBoxDimensions = newBoxDimensions;
 }
 
 export function boxDimensionValid(box: Box, boxDimensions: BoxDimensions): boolean {
 	return boxDimensions.heights.includes(box.height) && boxDimensions.widths.includes(box.width);
 }
 
-export function updateBoxGridPosition(boxes: Box[], changedBox: Box) {
+/**
+ * Grid position and size of a box, as the grid reports it after a drag or resize
+ */
+export interface BoxGridChange {
+	id: number;
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+}
+
+export function updateBoxGridPosition(boxes: Box[], changedBox: BoxGridChange) {
 	boxes.forEach((box) => {
-			if (box.id === changedBox.id) {
-				box.x = changedBox.x;
-				box.y = changedBox.y;
-			}
+		if (box.id === changedBox.id) {
+			box.x = changedBox.x;
+			box.y = changedBox.y;
+		}
 	});
 }
 
-export function updateBoxSize(boxes: Box[], changedBox: Box) {
+export function updateBoxSize(boxes: Box[], changedBox: BoxGridChange) {
 	boxes.forEach((box) => {
 		if (box.id === changedBox.id) {
 			if (changedBox.w > box.possibleBoxDimensions.widths.length) {
@@ -203,10 +218,4 @@ export function updateBoxSize(boxes: Box[], changedBox: Box) {
 			box.height = box.possibleBoxDimensions.heights[changedBox.h - 1];
 		}
 	});
-}
-
-function getRandomInt(min, max) {
-	min = Math.ceil(min);
-	max = Math.floor(max);
-	return Math.floor(Math.random() * (max - min)) + min;
 }

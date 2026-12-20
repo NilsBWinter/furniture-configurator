@@ -1,114 +1,109 @@
 <template>
-    <div class="calculator">
-        <h1>Shelf-Configurator</h1>
+	<div class="calculator">
+		<h1>Shelf-Configurator</h1>
 
-       
-       
-
-        <BasicSettings @update:material="updateMaterial" @update:machine="updateMachine" @update:unit="updateUnit" :machine="machine" :material="material" :unit="unit"></BasicSettings>
-        <BoxSystem :machine="machine" :material="material" :unit="unit"></BoxSystem>
-
-    </div>
+		<BasicSettings
+			@update:material="updateMaterial"
+			@update:machine="updateMachine"
+			@update:unit="updateUnit"
+			:machine="machine"
+			:material="material"
+			:unit="unit"
+		></BasicSettings>
+		<BoxSystem :machine="machine" :material="material" :unit="unit"></BoxSystem>
+	</div>
 </template>
 
 <script lang="ts">
-import {reactive, ref} from 'vue';
-import BasicSettings from './BasicSettings.vue'
-import BoxSystem from './BoxSystem.vue'
-import { Material, machineTypes, machines, Machine} from '@/logic/calculator';
-import { unitType } from 'makerjs';
+import { reactive, ref } from 'vue';
+import BasicSettings from './BasicSettings.vue';
+import BoxSystem from './BoxSystem.vue';
+import { type Material, machines, type Machine, type Unit } from '@/logic/calculator';
 
 export default {
-    components: {
-        BasicSettings,
-        BoxSystem
-    },
+	components: {
+		BasicSettings,
+		BoxSystem,
+	},
 
-    setup(){
+	setup() {
+		const unit = ref<Unit>('Millimeter');
 
-        const unit = ref<string>('Millimeter');
+		const machine = ref<Machine>(machines.LASERCUTTER);
 
-        const machine = ref<Machine>(machines.LASERCUTTER);
+		const material = reactive<Material>({
+			thickness: undefined,
+			type: undefined,
+		});
 
-        let material = reactive<Material>({
-            thickness: undefined,
-            type: undefined,
-        });
+		function updateMaterial(m: Material): void {
+			// update in place: the child components hold a reference to this object
+			Object.assign(material, m);
+		}
 
-        function updateMaterial(m: Material): void {
-            material = m;
-        }
+		function updateMachine(m: Machine): void {
+			machine.value = m;
+		}
 
-        function updateMachine(m: Machine): void {
-            machine.value = m;
-        }
+		function updateUnit(u: Unit): void {
+			unit.value = u;
+		}
 
-        function updateUnit(u: string): void {
-            console.log(unit.value);
-            unit.value = u;
-        }
+		return {
+			material,
+			unit,
+			machine,
 
-        return {
-            material,
-            unit,
-            unitType,
-            machineTypes,
-            machine,
-            machines,
-
-            // Functions
-            updateMaterial,
-            updateMachine,
-            updateUnit,
-        }
-    },
-}
+			// Functions
+			updateMaterial,
+			updateMachine,
+			updateUnit,
+		};
+	},
+};
 </script>
 
 <style lang="scss">
-
-
 .calculator {
-    max-width: 1080px;
+	max-width: 1080px;
 
-    margin-left: auto;
-    margin-right: auto;
+	margin-left: auto;
+	margin-right: auto;
 
-    // background-color: var(--color-background);
+	// background-color: var(--color-background);
 
-    .container--atom {
-        // justify-content: center;
-        text-align: -webkit-center;
-        text-align: -moz-center;
+	.container--atom {
+		// justify-content: center;
+		text-align: -webkit-center;
+		text-align: -moz-center;
 
-        border: solid 1px;
-        border-radius: 4px;
+		border: solid 1px;
+		border-radius: 4px;
 
-        margin: 16px;
+		margin: 16px;
 
-        &__inner {
-            margin-left: auto;
-            margin-right: auto;
+		&__inner {
+			margin-left: auto;
+			margin-right: auto;
 
-            padding-bottom: 16px;
+			padding-bottom: 16px;
 
-            max-width: 720px;
-            width: 100%;
-        }
-    }
+			max-width: 720px;
+			width: 100%;
+		}
+	}
 
-    .container--molecule {
-        background-color: var(--color-background);
+	.container--molecule {
+		background-color: var(--color-background);
 
-        border-radius: 4px;
+		border-radius: 4px;
 
-        margin: 16px;
-        padding: 16px;
-    }
+		margin: 16px;
+		padding: 16px;
+	}
 
-    .afterSelectText {
-        padding-left: 16px;
-    }
+	.afterSelectText {
+		padding-left: 16px;
+	}
 }
-
 </style>

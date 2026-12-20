@@ -1,122 +1,117 @@
+<script setup lang="ts">
+const version = __APP_VERSION__;
+</script>
+
 <template>
-  <router-view/>
-  <div id="nav">
-    <!-- <router-link to="/about">About</router-link> -->
-  </div>
+	<router-view />
+	<footer class="app-footer">v{{ version }}</footer>
 </template>
 
 <style lang="scss">
-
-@import '~@oruga-ui/oruga-next/dist/oruga-full-vars.css';
-
 :root {
-    --color-primary:#A60D0D;
-    --color-primary-dark:#400101;
-    --color-primary-light1: #F20505;
-    --color-secondary:#F21D2F;
-    --color-primary-light:#FF620F;
-    --color-background: #D9D5D2;
+	--color-primary: #a60d0d;
+	--color-primary-dark: #400101;
+	--color-primary-light1: #f20505;
+	--color-secondary: #f21d2f;
+	--color-primary-light: #ff620f;
+	--color-background: #d9d5d2;
 }
 
 #app {
-  font-family: Avenir, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-align: center;
-  color: #2c3e50;
+	font-family: Avenir, Helvetica, Arial, sans-serif;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-align: center;
+	color: #2c3e50;
 }
 
-#nav {
-  padding: 30px;
+// Oruga theme (@oruga-ui/theme-oruga) colours, mapped to the app palette.
+// The theme declares its variables on the component classes, so they are
+// overridden there; `#app` makes these win over the theme (and its variants).
+#app {
+	.o-button {
+		--oruga-button-background-color: var(--color-primary-light);
+		--oruga-button-hover-background-color: var(--color-primary-light);
+		--oruga-button-color: var(--color-primary-dark);
+		--oruga-button-hover-color: var(--color-primary-dark);
+		--oruga-button-border-color: var(--color-primary-dark);
+		--oruga-button-hover-border-color: var(--color-primary-dark);
+	}
 
-  a {
-    font-weight: bold;
-    color: #2c3e50;
+	.o-input {
+		--oruga-input-background-color: var(--color-primary-light);
+		--oruga-input-color: var(--color-primary-dark);
+		--oruga-input-border-color: var(--color-primary-dark);
+	}
 
-    &.router-link-exact-active {
-      color: #42b983;
-    }
-  }
+	.o-select {
+		--oruga-select-background-color: var(--color-primary-light);
+		--oruga-select-color: var(--color-primary-dark);
+		--oruga-select-border-color: var(--color-primary-dark);
+	}
+
+	.o-checkbox {
+		--oruga-checkbox-background-color: var(--color-primary-light);
+		--oruga-checkbox-active-background-color: var(--color-primary-light);
+		--oruga-checkbox-border-color: var(--color-primary-dark);
+	}
 }
 
-.o-btn,
-.o-input,
-.o-sel,
-option,
-.o-chk__check,
-.o-chk__check--checked {
-  background-color: var(--color-primary-light) !important;
-  color: var(--color-primary-dark) !important;
-  border-color: var(--color-primary-dark) !important;
+option {
+	background-color: var(--color-primary-light);
+	color: var(--color-primary-dark);
 }
 
-.o-input {
-  margin-right: 8px;
-}
-
-.o-ctrl-sel {
-  right: 32px;
-}
-
-.o-btn {
-  margin-left: 8px !important;
-  margin-right: 8px !important;
+.o-button {
+	margin-left: 8px;
+	margin-right: 8px;
 }
 
 .o-icon {
-  color: var(--color-primary-dark) !important;
+	color: var(--color-primary-dark);
 }
 
 .o-field {
-  display: flex;
+	display: flex;
+	align-items: center;
+	max-width: 540px;
 
-  // justify-content: space-between;
+	.o-field__label {
+		align-self: center;
+		text-align: left;
 
-  align-items: center;
+		padding-right: 16px;
+		width: 150px;
+	}
 
-  // margin-left: auto;
-  // margin-right: auto;
+	.o-input,
+	.o-select {
+		width: 300px;
+		margin-right: 8px;
+	}
 
-  max-width: 540px;
-
-  .o-field__label {
-    align-self: center;
-    text-align: left;
-
-    padding-right: 16px;
-    width: 150px;
-  }
-
-  // .o-input {
-  //   max-width: 200px;
-  // }
-
-  .o-ctrl-input {
-	// display: contents;
-  width: 300px;
-  }
-
-  .o-ctrl-sel {
-    right: 0;
-  width: 300px;
-
-  }
+	.o-input__input,
+	.o-select__input {
+		width: 100%;
+	}
 }
 
 .icon {
 	height: 24px;
 }
 
-html {
-  background-color: grey;
-
-  h1 {
-    font-size: 4em;
-  }
+.app-footer {
+	padding: 30px 0 16px;
+	font-size: 0.75rem;
+	color: var(--color-background);
+	opacity: 0.8;
 }
 
-// Fixes oruga setting disabled attribute to false instead of ommiting it
-[disabled='false'] {
-	opacity: 1 !important;
+html {
+	background-color: grey;
+
+	h1 {
+		font-size: 4em;
+	}
 }
 </style>

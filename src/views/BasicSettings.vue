@@ -2,12 +2,12 @@
 	<div class="container--molecule">
 		<h1>Basic Settings</h1>
 
-        <!-- Button to fill in Testdata -->
-        <o-button @click="fillTestData">Fill with Example Data</o-button>
+		<!-- Button to fill in Testdata -->
+		<o-button @click="fillTestData">Fill with Example Data</o-button>
 
 		<div class="container--atom">
 			<div class="container--atom__inner">
-				<h2>Choose wich Unit should be used</h2>
+				<h2>Choose which unit should be used</h2>
 
 				<o-field label="Unit:">
 					<o-select v-model="unitRef">
@@ -32,41 +32,53 @@
 				</o-field>
 
 				<o-field v-if="machineRef.dogboneRadius" :label="`Dogbone radius:`">
-					<o-input icon="diameter" type="number" v-model.number="machineRef.dogboneRadius" />
-				<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
+					<o-input icon="diameter" type="number" step="any" v-model.number="machineRef.dogboneRadius" />
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
 				</o-field>
 
-				<o-field v-if="!machineRef.dogboneRadius" :label="`Curv:`">
-					<o-input type="number" v-model.number="machineRef.tolerance" min=0 oninput="validity.valid||(value='');" />
-					<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
+				<o-field v-if="!machineRef.dogboneRadius" :label="`Kerf:`">
+					<o-input type="number" step="any" v-model.number="machineRef.kerf" min="0" oninput="validity.valid || (value = '')" />
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
 				</o-field>
 
 				<h2>Enter the specifications of your Processing</h2>
 
 				<o-field :label="`Longer Side:`" variant="#222">
-					<o-input type="number" v-model.number="machineRef.processingArea.longSide" min=0 oninput="validity.valid||(value='');" />
-					<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
+					<o-input
+						type="number"
+						step="any"
+						v-model.number="machineRef.processingArea.longSide"
+						min="0"
+						oninput="validity.valid || (value = '')"
+					/>
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
 				</o-field>
 
 				<o-field :label="`Shorter Side:`">
-					<o-input type="number" v-model.number="machineRef.processingArea.shortSide" min=0 oninput="validity.valid||(value='');" />
-					<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
-				</o-field>		
+					<o-input
+						type="number"
+						step="any"
+						v-model.number="machineRef.processingArea.shortSide"
+						min="0"
+						oninput="validity.valid || (value = '')"
+					/>
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
+				</o-field>
 
 				<o-field :label="`Material Thickness:`">
-					<o-input type="number" v-model.number="materialRef.thickness" min=0 oninput="validity.valid||(value='');" />
-					<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
-				</o-field>		
+					<o-input type="number" step="any" v-model.number="materialRef.thickness" min="0" oninput="validity.valid || (value = '')" />
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
+				</o-field>
 			</div>
 		</div>
 
@@ -84,7 +96,7 @@
             <h2>your Settings</h2>
             <p> Processing Area: {{ processingArea.longSide}}mm * {{ processingArea.shortSide}}mm</p>
             <p> Material: {{material.type}} , {{material.thickness}}</p>
-            <p> Tolerance: {{tolerance}}mm</p>
+            <p> Kerf: {{kerf}}mm</p>
         </div> -->
 	</div>
 </template>
@@ -92,7 +104,8 @@
 <script lang="ts">
 import { reactive, ref, watch } from 'vue';
 
-import { Material, machines, Machine} from '@/logic/calculator';
+import { type Material, machines, type Machine, type Unit } from '@/logic/calculator';
+import type { PropType } from 'vue';
 
 import { unitType } from 'makerjs';
 
@@ -102,7 +115,7 @@ import { registerIcons } from '@/Icons';
 registerIcons({
 	mdiDiameter,
 	mdiDiameterOutline,
-	mdiMagnify
+	mdiMagnify,
 });
 
 const testProcessingArea = reactive({
@@ -128,39 +141,38 @@ export default {
 		material: {
 			type: Object as () => Material,
 			required: true,
-        },
-        unit: {
-            type: String,
-            required: true,
-        },
+		},
+		unit: {
+			type: String as PropType<Unit>,
+			required: true,
+		},
 	},
 
 	setup(props, context) {
-
 		const machineRef = ref<Machine>(props.machine);
 
-		const unitRef = ref<string>(props.unit);
+		const unitRef = ref<Unit>(props.unit);
 
 		const materialRef = reactive<Material>(props.material);
 
-		watch( unitRef, () => {
+		watch(unitRef, () => {
 			context.emit('update:unit', unitRef.value);
 		});
 
-		watch( machineRef, () => {
+		watch(machineRef, () => {
 			context.emit('update:machine', machineRef.value);
 		});
 
-		watch( materialRef, () => {
+		watch(materialRef, () => {
 			context.emit('update:material', materialRef);
 		});
 
 		// Fills in Testdata to show User possible Inputs
 		function fillTestData(): void {
 			machineRef.value.processingArea = testProcessingArea;
-            machineRef.value.tolerance = 3;
-            materialRef.type = testMaterial.type;
-            materialRef.thickness = testMaterial.thickness;
+			machineRef.value.kerf = 0.2;
+			materialRef.type = testMaterial.type;
+			materialRef.thickness = testMaterial.thickness;
 		}
 
 		return {
@@ -169,9 +181,9 @@ export default {
 			machineRef,
 			machines,
 			unitRef,
-            
-            //Functions
-            fillTestData,
+
+			//Functions
+			fillTestData,
 		};
 	},
 };
