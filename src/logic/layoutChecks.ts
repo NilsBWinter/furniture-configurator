@@ -13,7 +13,15 @@ import { i18n, t as translate } from '@/i18n';
 export type Severity = 'error' | 'warning' | 'tip';
 
 export type IssueKind =
-	'floating' | 'unsupportedSide' | 'connectorWithoutPartner' | 'connectorNoSharedPanel' | 'notConnected' | 'partTooBig' | 'tooLow' | 'tooNarrow';
+	| 'floating'
+	| 'unsupportedSide'
+	| 'sagging'
+	| 'connectorWithoutPartner'
+	| 'connectorNoSharedPanel'
+	| 'notConnected'
+	| 'partTooBig'
+	| 'tooLow'
+	| 'tooNarrow';
 
 export interface LayoutIssue {
 	kind: IssueKind;
@@ -33,6 +41,12 @@ export interface LayoutContext {
 	/** Unit for lengths in the messages. Default: `unit` */
 	displayUnit?: Unit;
 }
+
+/**
+ * How far a top panel may span, in material thicknesses, before a compartment standing on its
+ * middle makes it sag: 300 mm for 6 mm plywood. A rule of thumb for light loads, not a calculation.
+ */
+export const SPAN_PER_THICKNESS = 50;
 
 const overlapsVertically = (a: Box, b: Box) => a.y < b.y + b.h && b.y < a.y + a.h;
 const sharesPanelHeight = (a: Box, b: Box) => a.y + a.h === b.y + b.h || a.y === b.y;
@@ -82,6 +96,24 @@ export function checkLayout(boxes: readonly Box[], context: LayoutContext): Layo
 				if (loose.length > 0) {
 					const key = loose.length === 2 ? 'unsupportedBoth' : loose[0] === box.x ? 'unsupportedLeft' : 'unsupportedRight';
 					add('unsupportedSide', 'warning', [box], translate(`issues.${key}`, { c: label(box) }));
+				}
+				// A side panel standing on the middle of a long top panel (not over a side panel below) bends it
+				for (const lower of below) {
+					const onMiddle = [box.x, box.x + box.w].some((x) => lower.x < x && x < lower.x + lower.w);
+					const span = lower.width - 2 * t;
+					if (t > 0 && onMiddle && span > SPAN_PER_THICKNESS * t) {
+						add(
+							'sagging',
+							'warning',
+							[box, lower],
+							translate('issues.sagging', {
+								c: label(box),
+								below: label(lower),
+								span: formatLength(span / mm, context.displayUnit ?? context.unit),
+								thickness: formatLength(t / mm, context.displayUnit ?? context.unit),
+							}),
+						);
+					}
 				}
 			}
 		}

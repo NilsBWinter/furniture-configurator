@@ -173,6 +173,8 @@ export default {
 		clickHint: 'Click a compartment to change its size, connections and back panel.',
 	},
 	issues: {
+		sagging:
+			'A side panel of {c} stands on the middle of the top panel of {below}. That panel spans {span} in {thickness} material and can sag. Move {c} so its side panels stand above side panels of {below}, make {below} narrower, or use thicker material.',
 		floating: '{c} has nothing below it. Move it down onto the floor or onto another compartment.',
 		unsupportedBoth:
 			'Both sides of {c} stick out past the compartments below it, so {c} can tip. Move it so it stands fully on the compartments below.',

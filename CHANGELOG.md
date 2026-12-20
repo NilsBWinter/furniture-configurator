@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.5.1
+
+### Added
+- The layout check warns when a compartment stands with a side panel on the
+  middle of a long top panel, which can sag: when the panel spans more than
+  50 × the material thickness (300 mm for 6 mm plywood, 150 mm for 3 mm). It
+  suggests standing the side panels above side panels, a narrower compartment
+  below, or thicker material. The factor is a rule of thumb for light loads.
+
 ## 2.5.0
 
 ### Changed
