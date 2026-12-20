@@ -13,6 +13,9 @@ import {
 	roundSize,
 } from './calculator';
 
+// Unique per page load; random ids could collide and then move or delete the wrong box
+let nextBoxId = 1;
+
 /**
  * Function to create a new Box fitting to the shelf giving the smallest possible box Dimensions
  *
@@ -27,7 +30,7 @@ export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
 
 		possibleBoxDimensions: boxDimensions,
 
-		id: getRandomInt(1, 9999),
+		id: nextBoxId++,
 		x: 0,
 		y: 0,
 
@@ -215,10 +218,4 @@ export function updateBoxSize(boxes: Box[], changedBox: BoxGridChange) {
 			box.height = box.possibleBoxDimensions.heights[changedBox.h - 1];
 		}
 	});
-}
-
-function getRandomInt(min: number, max: number): number {
-	min = Math.ceil(min);
-	max = Math.floor(max);
-	return Math.floor(Math.random() * (max - min)) + min;
 }

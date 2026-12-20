@@ -128,3 +128,11 @@ describe('grid changes', () => {
 		expect([box.height, box.width]).toEqual([200, 300]);
 	});
 });
+
+describe('box ids', () => {
+	it('gives every box its own id', () => {
+		const dims = { heights: [200], widths: [300], depth: 400 };
+		const ids = new Set(Array.from({ length: 1000 }, () => createBox(shelf, dims).id));
+		expect(ids.size).toBe(1000);
+	});
+});
