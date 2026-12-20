@@ -178,7 +178,18 @@ export function boxDimensionValid(box: Box, boxDimensions: BoxDimensions): boole
 	return boxDimensions.heights.includes(box.height) && boxDimensions.widths.includes(box.width);
 }
 
-export function updateBoxGridPosition(boxes: Box[], changedBox: Box) {
+/**
+ * Grid position and size of a box, as the grid reports it after a drag or resize
+ */
+export interface BoxGridChange {
+	id: number;
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+}
+
+export function updateBoxGridPosition(boxes: Box[], changedBox: BoxGridChange) {
 	boxes.forEach((box) => {
 			if (box.id === changedBox.id) {
 				box.x = changedBox.x;
@@ -187,7 +198,7 @@ export function updateBoxGridPosition(boxes: Box[], changedBox: Box) {
 	});
 }
 
-export function updateBoxSize(boxes: Box[], changedBox: Box) {
+export function updateBoxSize(boxes: Box[], changedBox: BoxGridChange) {
 	boxes.forEach((box) => {
 		if (box.id === changedBox.id) {
 			if (changedBox.w > box.possibleBoxDimensions.widths.length) {

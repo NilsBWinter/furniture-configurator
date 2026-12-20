@@ -155,7 +155,6 @@ import { calculateGrid, resetGrid } from '../logic/boxGrid';
 import { downloadBoxSVG, downloadBoxesSVG, getSVG } from '../logic/svg';
 
 import 'gridstack/dist/gridstack.css';
-import 'gridstack/dist/gridstack-extra.css';
 import { type GridStackOptions } from 'gridstack';
 import { unitType } from 'makerjs';
 import { useActiveBoxStore } from '@/store/activeBox';
@@ -228,8 +227,7 @@ function gridOptions(shelf: Shelf, basicBox: Box): GridStackOptions {
 	return {
 		column: shelfWidth / basicBox.width,
 		row: shelfHeight / basicBox.height,
-		disableOneColumnMode: true,
-		float: true,
+		mode: 'float',
 		cellHeight: `50px`,
 	};
 }
@@ -376,10 +374,6 @@ export default {
 </script>
 
 <style lang="scss">
-:root {
-	--gridstack-columns: 12;
-}
-
 .box {
 	&--invalid {
 		background: repeating-linear-gradient(45deg, rgb(168, 40, 40), rgb(168, 40, 40) 10px, hsla(0, 0%, 100%, 0) 10px, hsla(0, 0%, 100%, 0) 20px);
@@ -416,12 +410,6 @@ export default {
 				background-color: var(--color-primary-light);
 			}
 		}
-	}
-}
-
-.basicBoxSelect {
-	.o-control-select {
-		right: 0;
 	}
 }
 </style>

@@ -6,9 +6,6 @@
 </template>
 
 <style lang="scss">
-
-@import '@oruga-ui/oruga-next/dist/oruga-full-vars.css';
-
 :root {
     --color-primary:#A60D0D;
     --color-primary-dark:#400101;
@@ -39,44 +36,55 @@
   }
 }
 
-.o-btn,
-.o-input,
-.o-sel,
-option,
-.o-chk__check,
-.o-chk__check--checked {
-  background-color: var(--color-primary-light) !important;
-  color: var(--color-primary-dark) !important;
-  border-color: var(--color-primary-dark) !important;
+// Oruga theme (@oruga-ui/theme-oruga) colours, mapped to the app palette.
+// The theme declares its variables on the component classes, so they are
+// overridden there; `#app` makes these win over the theme (and its variants).
+#app {
+  .o-button {
+    --oruga-button-background-color: var(--color-primary-light);
+    --oruga-button-hover-background-color: var(--color-primary-light);
+    --oruga-button-color: var(--color-primary-dark);
+    --oruga-button-hover-color: var(--color-primary-dark);
+    --oruga-button-border-color: var(--color-primary-dark);
+    --oruga-button-hover-border-color: var(--color-primary-dark);
+  }
+
+  .o-input {
+    --oruga-input-background-color: var(--color-primary-light);
+    --oruga-input-color: var(--color-primary-dark);
+    --oruga-input-border-color: var(--color-primary-dark);
+  }
+
+  .o-select {
+    --oruga-select-background-color: var(--color-primary-light);
+    --oruga-select-color: var(--color-primary-dark);
+    --oruga-select-border-color: var(--color-primary-dark);
+  }
+
+  .o-checkbox {
+    --oruga-checkbox-background-color: var(--color-primary-light);
+    --oruga-checkbox-active-background-color: var(--color-primary-light);
+    --oruga-checkbox-border-color: var(--color-primary-dark);
+  }
 }
 
-.o-input {
+option {
+  background-color: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+
+.o-button {
+  margin-left: 8px;
   margin-right: 8px;
 }
 
-.o-ctrl-sel {
-  right: 32px;
-}
-
-.o-btn {
-  margin-left: 8px !important;
-  margin-right: 8px !important;
-}
-
 .o-icon {
-  color: var(--color-primary-dark) !important;
+  color: var(--color-primary-dark);
 }
 
 .o-field {
   display: flex;
-
-  // justify-content: space-between;
-
   align-items: center;
-
-  // margin-left: auto;
-  // margin-right: auto;
-
   max-width: 540px;
 
   .o-field__label {
@@ -87,19 +95,15 @@ option,
     width: 150px;
   }
 
-  // .o-input {
-  //   max-width: 200px;
-  // }
-
-  .o-ctrl-input {
-	// display: contents;
-  width: 300px;
+  .o-input,
+  .o-select {
+    width: 300px;
+    margin-right: 8px;
   }
 
-  .o-ctrl-sel {
-    right: 0;
-  width: 300px;
-
+  .o-input__input,
+  .o-select__input {
+    width: 100%;
   }
 }
 
@@ -113,10 +117,5 @@ html {
   h1 {
     font-size: 4em;
   }
-}
-
-// Fixes oruga setting disabled attribute to false instead of ommiting it
-[disabled='false'] {
-	opacity: 1 !important;
 }
 </style>

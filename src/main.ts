@@ -3,14 +3,17 @@ import { createPinia } from 'pinia';
 import App from './App.vue';
 import router from './router';
 
-import Oruga from '@oruga-ui/oruga-next';
+import { createOruga, Button, Checkbox, Field, Icon, Input, Select } from '@oruga-ui/oruga-next';
+import '@oruga-ui/theme-oruga/style.css';
 import { iconMdi } from './Icons';
-import '@oruga-ui/oruga-next/dist/oruga.css';
 
 const app = createApp(App);
 app.use(createPinia());
-app.use(Oruga, {
-	iconComponent: 'icon-mdi',
+// Only the Oruga components used by the app are registered (tree-shaking)
+const oruga = createOruga();
+[Button, Checkbox, Field, Icon, Input, Select].forEach((component) => oruga.use(component));
+app.use(oruga, {
+	iconComponent: iconMdi,
 	iconPack: 'mdijs',
 	customIconPacks: {
 		mdijs: {
@@ -18,7 +21,6 @@ app.use(Oruga, {
 		},
 	},
 });
-app.component('icon-mdi', iconMdi);
 
 app.use(router);
 

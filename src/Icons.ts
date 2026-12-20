@@ -56,10 +56,11 @@ export const iconMdi = defineComponent({
 	name: 'icon-mdi',
 
 	props: {
+		/** Full icon name including the pack prefix, e.g. `mdi-diameter` (passed by o-icon) */
 		icon: {
 			required: true,
-			type: Object as () => [string, string],
-			validator: (value: [string, string]) => Array.isArray(value) && value.length === 2 && typeof iconList[value[1]] === 'string',
+			type: String,
+			validator: (value: string) => typeof iconList[value] === 'string',
 		},
 	},
 
@@ -72,7 +73,7 @@ export const iconMdi = defineComponent({
 			},
 			[
 				h('path', {
-					d: iconList[this.icon[1]],
+					d: iconList[this.icon],
 					fill: 'currentColor',
 				}),
 			],

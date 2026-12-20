@@ -1,83 +1,88 @@
 import { type Shelf, type Box } from './calculator';
-import GridStack from 'gridstack/dist/gridstack-h5.js';
-import { type GridItemHTMLElement, type GridStackNode, type GridStackOptions } from 'gridstack';
-import { updateBoxGridPosition, updateBoxSize } from './box';
+import { GridStack, type GridHTMLElement, type GridItemHTMLElement, type GridStackNode, type GridStackOptions, type GridStackWidget } from 'gridstack';
+import { type BoxGridChange, updateBoxGridPosition, updateBoxSize } from './box';
 import { useActiveBoxStore } from '@/store/activeBox';
 
-export function createGridColumnsCSS(columns: number): void {
-    const style = document.createElement('style');
-    style.type = 'text/css';
-    style.innerHTML = `.grid-stack-item {min-width: ${100 / columns}%}`
-    for(let i = 1; i <= columns; i++) {
-        style.innerHTML = `.grid-stack-item[gs-w=${i}] { width: (${(100 / columns) * i }%}`;
-        style.innerHTML = `.grid-stack-item[gs-x=${i}] { left: (${(100 / columns) * i }%}`;
-        style.innerHTML = `.grid-stack-item[gs-min-w=${i}] { min-width: (${(100 / columns) * i }%}`;
-        style.innerHTML = `.grid-stack-item[gs-max-w=${i}] { max-width: (${(100 / columns) * i }%}`;
-    }
-    document.getElementsByClassName('grid-stack')[0].appendChild(style);
+/**
+ * Creates the gridstack widget options for a box.
+ * Gridstack gets a plain copy, so it never writes into the (reactive) box,
+ * whose `w`/`h`/`maxW`/`maxH` are getters derived from its dimensions.
+ */
+function boxToWidget(box: Box): GridStackWidget {
+	return {
+		id: String(box.id),
+		x: box.x,
+		y: box.y,
+		w: box.w,
+		h: box.h,
+		minW: box.minW,
+		maxW: box.maxW,
+		minH: box.minH,
+		maxH: box.maxH,
+		noMove: box.noMove,
+	};
 }
 
-export function addBoxCSS(box: Box): void {
-    const element = document.querySelectorAll(`[gs-id="${box.id}"]`)[0];
-    if (!box.validDimensions) element.classList.add('box--invalid');
-    if (box.backSide) element.classList.add('box--backside');
+function nodeToChange(node: GridStackNode): BoxGridChange {
+	return {
+		id: Number(node.id),
+		x: node.x ?? 0,
+		y: node.y ?? 0,
+		w: node.w ?? 1,
+		h: node.h ?? 1,
+	};
 }
 
 export function resetGrid(gridParentElementId: string): void {
-    const gridParentElement = document.getElementById(gridParentElementId);
+	const gridParentElement = document.getElementById(gridParentElementId);
 
-    const gridElement = document.createElement('div');
-    gridElement.classList.add('grid-stack')
+	if (gridParentElement == null) {
+		console.error('No Grid Element');
+		return;
+	}
 
-    if(gridParentElement != null) {
-        while (gridParentElement.firstChild) {
-            gridParentElement.removeChild(gridParentElement.firstChild);
-        }
+	// Free the old grid instance (event listeners, drag & drop) before replacing its element
+	gridParentElement.querySelectorAll<GridHTMLElement>('.grid-stack').forEach((element) => element.gridstack?.destroy(false));
+	gridParentElement.replaceChildren();
 
-        gridParentElement.appendChild(gridElement);
-    } else console.error('No Grid Element');
+	const gridElement = document.createElement('div');
+	gridElement.classList.add('grid-stack');
+	gridParentElement.appendChild(gridElement);
 }
 
 export function calculateGrid(gridOptions: GridStackOptions, shelf: Shelf, basicBox: Box, userBoxes: Box[]): void {
-    const shelfWidth = shelf.width ? shelf.width : 0;
-    const columns = shelfWidth;
-    const gridElement = document.getElementsByClassName('grid-stack')[0];
-    const grid = GridStack.init(gridOptions);
+	const grid = GridStack.init(gridOptions);
+	if (!grid) {
+		console.error('No Grid Element');
+		return;
+	}
 
-    initGridDragged(grid, userBoxes);
-    initGridResize(grid, userBoxes);
+	initGridDragged(grid, userBoxes);
+	initGridResize(grid, userBoxes);
 
-    grid.removeAll();
-    if(columns > 12) createGridColumnsCSS(columns);
-    else gridElement.classList.add(`grid-stack-${columns}`);
+	grid.removeAll();
+
 	userBoxes.forEach((box) => {
-        const item = document.createElement('div');
+		const item = grid.addWidget(boxToWidget(box));
+		if (!item) return;
 
-        item.classList.add('grid-stack-item');
-        item.addEventListener('click', () => useActiveBoxStore().setActiveBox(box));
+		item.addEventListener('click', () => useActiveBoxStore().setActiveBox(box));
+		if (!box.validDimensions) item.classList.add('box--invalid');
+		if (box.backSide) item.classList.add('box--backside');
 
-        const content = document.createElement('div');
-        content.classList.add('grid-stack-item-content');
-        content.innerHTML = box.content;
-
-        item.appendChild(content);
-        grid.addWidget(item,box);
-
-        addBoxCSS(box);
+		const content = item.querySelector('.grid-stack-item-content');
+		if (content) content.textContent = box.content;
 	});
 }
 
 export function initGridDragged(grid: GridStack, userBoxes: Box[]): void {
-	grid.on('dragstop', (_event: Event, element?: GridItemHTMLElement | GridStackNode[]) => {
-		const node = (element as GridItemHTMLElement).gridstackNode as Box;
-        console.log('dragged');
-		updateBoxGridPosition(userBoxes, node);
+	grid.on('dragstop', (_event: Event, element: GridItemHTMLElement) => {
+		if (element.gridstackNode) updateBoxGridPosition(userBoxes, nodeToChange(element.gridstackNode));
 	});
 }
 
 export function initGridResize(grid: GridStack, userBoxes: Box[]): void {
-	grid.on('resizestop', (_event: Event, element?: GridItemHTMLElement | GridStackNode[]) => {
-		const node = (element as GridItemHTMLElement).gridstackNode as Box;
-		updateBoxSize(userBoxes, node);
+	grid.on('resizestop', (_event: Event, element: GridItemHTMLElement) => {
+		if (element.gridstackNode) updateBoxSize(userBoxes, nodeToChange(element.gridstackNode));
 	});
 }

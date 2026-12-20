@@ -1,40 +1,37 @@
 # shelf-configurator
 
-Built with Vue 3, Vite, TypeScript and Pinia. Requires Node.js 20.19 or newer (see `.nvmrc`).
+Built with Vue 3, Vite, TypeScript and Pinia. Uses [Bun](https://bun.sh) as package manager;
+the build tools also need Node.js 20.19 or newer (see `.nvmrc`).
 
 ## Project setup
 ```
-npm install
+bun install
 ```
-
-`npm install` also applies the patches in [`patches/`](patches/) via `patch-package`
-(currently a Vue 3.5 compatibility fix for `@oruga-ui/oruga-next@0.4.8`, which can be
-removed once Oruga is upgraded to 0.5.11 or newer).
 
 ### Start the dev server with hot reload
 ```
-npm run dev
+bun run dev
 ```
 
 ### Type-check and build for production
 ```
-npm run build
+bun run build
 ```
 
 ### Preview the production build locally
 ```
-npm run preview
+bun run preview
 ```
 
 ### Lint (and fix) files
 ```
-npm run lint
-npm run lint:fix
+bun run lint
+bun run lint:fix
 ```
 
 ### Format source files
 ```
-npm run format
+bun run format
 ```
 
 ### Deploy to GitHub Pages
