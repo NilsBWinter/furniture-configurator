@@ -77,7 +77,7 @@
 			<h2>Shelf Grid</h2>
 			<o-button @click="createBoxToArray(userBoxes, shelf, possibleUserBoxDimensions)">Add compartment</o-button>
 			<o-button @click="fillTestBoxes">Add Example compartments</o-button>
-			<o-button @click="userBoxes.length = 0">Delete all compartments</o-button>
+			<o-button @click="deleteAllBoxes()">Delete all compartments</o-button>
 			<p>{{ info }}</p>
 			<div v-if="invalidBoxes.length > 0">You have {{ invalidBoxes.length }} invalid compartments</div>
 			<div id="grid">
@@ -265,7 +265,7 @@ export default {
 
 		const shelf = reactive<Shelf>({});
 
-		let userBoxes = reactive<Box[]>([]);
+		const userBoxes = reactive<Box[]>([]);
 
 		const gridItemButtons = computed(() => document.getElementsByClassName('gridItem__button'));
 
@@ -335,13 +335,18 @@ export default {
 			}
 		}
 
-		function deleteBox() {
+		// Remove boxes from the existing reactive array (never reassign it): the
+		// template and watchers keep a reference to it and redraw the grid.
+		function deleteBox(): void {
 			const box = activeBox.value;
 			if (!box) return;
-			userBoxes = userBoxes.filter((b) => b.id !== box.id);
-			console.log(userBoxes);
-			resetGrid('grid');
-			calculateGrid(gridOptions(shelf, basicBox), shelf, basicBox, userBoxes);
+			const index = userBoxes.findIndex((b) => b.id === box.id);
+			if (index !== -1) userBoxes.splice(index, 1);
+			store.setActiveBox(undefined);
+		}
+
+		function deleteAllBoxes(): void {
+			userBoxes.splice(0);
 			store.setActiveBox(undefined);
 		}
 
@@ -368,6 +373,7 @@ export default {
 			fillTestData,
 			fillTestBoxes,
 			deleteBox,
+			deleteAllBoxes,
 		};
 	},
 };
