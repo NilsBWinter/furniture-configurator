@@ -5,12 +5,14 @@
 		<BasicSettings />
 		<BoxSystem />
 		<CutList />
+		<BuildGuide />
 	</div>
 </template>
 
 <script lang="ts">
 import BasicSettings from './BasicSettings.vue';
 import BoxSystem from './BoxSystem.vue';
+import BuildGuide from './BuildGuide.vue';
 import CutList from './CutList.vue';
 
 export default {
@@ -18,6 +20,7 @@ export default {
 		BasicSettings,
 		BoxSystem,
 		CutList,
+		BuildGuide,
 	},
 };
 </script>

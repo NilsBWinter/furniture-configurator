@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.1.2
+
+### Added
+- Build guide: step-by-step instructions for the whole shelf, from cutting and
+  sorting the parts to building every compartment in order, placing it on the
+  floor or on the compartments below and putting in the connectors at the right
+  moment. A small map shows where each compartment goes. It can be printed.
+- The guide warns about compartments with nothing to stand on.
+
+### Changed
+- The example compartments form a shelf that can actually be built: standing
+  on the floor, with stacked and connected compartments and a back panel.
+
 ## 2.1.1
 
 ### Added

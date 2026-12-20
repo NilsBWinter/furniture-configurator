@@ -167,59 +167,21 @@ import { useActiveBoxStore } from '@/store/activeBox';
 import { useProjectStore } from '@/store/project';
 import { compartmentLabel, numberCompartments } from '@/logic/shelf';
 
-function createTestBoxes(shelf: Shelf, possibleUserBoxDimensions: BoxDimensions): Box[] {
-	return reactive<Array<Box>>([
-		reactive(
-			createTestBox(
-				shelf,
-				possibleUserBoxDimensions,
-				0,
-				possibleUserBoxDimensions.heights.length,
-				possibleUserBoxDimensions.heights[0],
-				possibleUserBoxDimensions.widths[1],
-			),
-		),
-		reactive(
-			createTestBox(
-				shelf,
-				possibleUserBoxDimensions,
-				2,
-				possibleUserBoxDimensions.heights.length,
-				possibleUserBoxDimensions.heights[0],
-				possibleUserBoxDimensions.widths[1],
-			),
-		),
-		reactive(
-			createTestBox(
-				shelf,
-				possibleUserBoxDimensions,
-				1,
-				possibleUserBoxDimensions.heights.length,
-				possibleUserBoxDimensions.heights[1],
-				possibleUserBoxDimensions.widths[1],
-			),
-		),
-		reactive(
-			createTestBox(
-				shelf,
-				possibleUserBoxDimensions,
-				4,
-				possibleUserBoxDimensions.heights.length,
-				possibleUserBoxDimensions.heights[2],
-				possibleUserBoxDimensions.widths[0],
-			),
-		),
-		reactive(
-			createTestBox(
-				shelf,
-				possibleUserBoxDimensions,
-				possibleUserBoxDimensions.widths.length,
-				possibleUserBoxDimensions.heights.length,
-				possibleUserBoxDimensions.heights[0],
-				possibleUserBoxDimensions.widths[3],
-			),
-		),
-	]);
+/**
+ * An example shelf that can be built: two connected compartments with a back panel on the floor,
+ * two compartments stacked on them and a tall one beside them.
+ */
+function createTestBoxes(shelf: Shelf, dimensions: BoxDimensions, rows: number): Box[] {
+	const { heights, widths } = dimensions;
+	const box = (x: number, h: number, w: number, bottom: number, options: Partial<Box> = {}) =>
+		reactive(Object.assign(createTestBox(shelf, dimensions, x, bottom - h, heights[h - 1], widths[w - 1]), options));
+	return [
+		box(0, 2, 2, rows, { connectorRight: true, backSide: true }),
+		box(2, 2, 1, rows, { connectorLeft: true }),
+		box(0, 1, 2, rows - 2),
+		box(2, 1, 1, rows - 2),
+		box(4, 3, 1, rows),
+	];
 }
 
 const testShelf = reactive<Shelf>({
@@ -314,8 +276,9 @@ export default {
 		}
 
 		function fillTestBoxes(): void {
-			if (possibleUserBoxDimensions.value.heights.length > 0) {
-				const testBoxes = reactive<Box[]>(createTestBoxes(shelf, possibleUserBoxDimensions.value));
+			if (possibleUserBoxDimensions.value.heights.length >= 3 && possibleUserBoxDimensions.value.widths.length >= 2 && shelf.height) {
+				const rows = Math.floor(shelf.height / basicBox.height);
+				const testBoxes = createTestBoxes(shelf, possibleUserBoxDimensions.value, rows);
 				testBoxes.forEach((box) => userBoxes.push(box));
 			}
 		}
