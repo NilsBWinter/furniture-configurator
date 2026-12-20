@@ -6,11 +6,11 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { type Panel } from '@/logic/shelf3d';
+import { type Part3D, type Point } from '@/logic/shelf3d';
 import { PartKind } from '@/logic/shelf';
 
 /** Shows the assembled shelf; drag to turn it, scroll to zoom. Lengths in millimeters. */
-const props = defineProps<{ panels: Panel[]; highlight?: number }>();
+const props = defineProps<{ parts: Part3D[]; highlight?: number }>();
 
 const container = ref<HTMLDivElement>();
 const colors: Record<PartKind, number> = {
@@ -48,22 +48,31 @@ function clear(): void {
 	}
 }
 
-/** Builds the panels; the shelf's front faces the camera (z towards the viewer) */
+const toVectors = (points: Point[]) => points.map(([a, b]) => new THREE.Vector2(a, b));
+/** The shelf's z axis runs from front to back; in the scene the front faces the camera */
+const toScene = ([x, y, z]: [number, number, number]) => new THREE.Vector3(x, y, -z);
+
+/** Builds the parts from their cut outlines, so tabs, slots and connectors show */
 function build(): void {
 	clear();
-	for (const panel of props.panels) {
-		const geometry = new THREE.BoxGeometry(panel.width, panel.height, panel.depth);
-		const highlighted = panel.boxId === props.highlight;
-		const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: highlighted ? 0xff8a3d : colors[panel.kind] }));
-		mesh.position.set(panel.x + panel.width / 2, panel.y + panel.height / 2, -(panel.z + panel.depth / 2));
-		const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: 0x5a4632 }));
-		mesh.add(edges);
+	for (const part of props.parts) {
+		const shape = new THREE.Shape(toVectors(part.outline));
+		shape.holes = part.holes.map((hole) => new THREE.Path(toVectors(hole)));
+		const geometry = new THREE.ExtrudeGeometry(shape, { depth: part.thickness, bevelEnabled: false, curveSegments: 1 });
+		const highlighted = part.boxId === props.highlight && part.kind !== PartKind.connector;
+		// The outlines are laid in mirrored for some parts, so both faces are drawn
+		const material = new THREE.MeshStandardMaterial({ color: highlighted ? 0xff8a3d : colors[part.kind], side: THREE.DoubleSide });
+		const mesh = new THREE.Mesh(geometry, material);
+		mesh.matrixAutoUpdate = false;
+		mesh.matrix.makeBasis(toScene(part.u), toScene(part.v), toScene(part.normal)).setPosition(toScene(part.origin));
+		mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 20), new THREE.LineBasicMaterial({ color: 0x5a4632 })));
 		shelf.add(mesh);
 	}
 }
 
 /** Points the camera at the whole shelf */
 function frameShelf(): void {
+	shelf.updateMatrixWorld(true);
 	const bounds = new THREE.Box3().setFromObject(shelf);
 	if (bounds.isEmpty()) return;
 	const center = bounds.getCenter(new THREE.Vector3());
@@ -107,10 +116,10 @@ onMounted(() => {
 });
 
 watch(
-	() => props.panels,
-	(panels, old) => {
+	() => props.parts,
+	(parts, old) => {
 		build();
-		if (panels.length !== old?.length) frameShelf();
+		if (parts.length !== old?.length) frameShelf();
 	},
 );
 watch(() => props.highlight, build);
