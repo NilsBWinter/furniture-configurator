@@ -5,6 +5,7 @@ import { calculatePossibleBasicBoxDimensions, calculatePossibleUserBoxDimensions
 import { isValidShelf } from '@/logic/calculator';
 import { type MachinePreset, type MaterialPreset, presetMachine, presetMaterial } from '@/logic/presets';
 import { type Step } from '@/logic/steps';
+import { checkLayout } from '@/logic/layoutChecks';
 import { AUTOSAVE_KEY, type ProjectData, emptyProject, parseProject, serializeProject } from '@/logic/projectFile';
 import type { ExportSettings } from '@/logic/svg';
 import { useActiveBoxStore } from './activeBox';
@@ -62,6 +63,13 @@ export const useProjectStore = defineStore('project', () => {
 	const possibleUserBoxDimensions = computed((): BoxDimensions =>
 		calculatePossibleUserBoxDimensions(shelf, machine.value.processingArea, basicBox, userBoxSteps),
 	);
+
+	/** Size of the layout grid in basic compartments; rows count from the top, so `rows` is the floor */
+	const rows = computed(() => (shelf.height && basicBox.height ? Math.floor(shelf.height / basicBox.height) : undefined));
+	const columns = computed(() => (shelf.width && basicBox.width ? Math.floor(shelf.width / basicBox.width) : undefined));
+
+	/** Problems of the layout, errors first */
+	const layoutIssues = computed(() => checkLayout(userBoxes, { floorRow: rows.value, machine: machine.value, material, unit: unit.value }));
 
 	/** The step of the guide the user is at */
 	const step = ref<Step>('machine');
@@ -164,6 +172,9 @@ export const useProjectStore = defineStore('project', () => {
 		exportSettings,
 		possibleBasicBoxDimensions,
 		possibleUserBoxDimensions,
+		rows,
+		columns,
+		layoutIssues,
 		step,
 		applyMachinePreset,
 		setMachineType,

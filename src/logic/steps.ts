@@ -1,4 +1,5 @@
 import { type Box, type BoxDimensions, type Machine, type Material, type Shelf, isValidShelf } from './calculator';
+import { type LayoutIssue } from './layoutChecks';
 
 /** The steps from the machine to the finished shelf, in order */
 export const steps = ['machine', 'material', 'shelf', 'layout', 'cut', 'build'] as const;
@@ -19,6 +20,7 @@ export interface StepState {
 	shelf: Shelf;
 	possibleBasicBoxDimensions: BoxDimensions;
 	userBoxes: readonly Box[];
+	layoutIssues?: readonly LayoutIssue[];
 }
 
 const positive = (value: number | undefined) => typeof value === 'number' && value > 0;
@@ -40,5 +42,6 @@ export function missingFor(step: Step, state: StepState): string | undefined {
 	if (step === 'shelf') return undefined;
 	if (state.userBoxes.length === 0) return 'Add at least one compartment.';
 	if (state.userBoxes.some((box) => !box.validDimensions)) return 'Some compartments have a size that no longer fits. Change or delete them.';
+	if (state.layoutIssues?.some((issue) => issue.severity === 'error')) return 'Fix the problems marked in red in the layout first.';
 	return undefined;
 }

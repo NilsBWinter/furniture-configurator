@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.2.1
+
+### Added
+- Layout check below the grid, in plain words:
+  - problems (red, block the next step): compartments with nothing below
+    them, parts too big for the machine bed (including the kerf),
+    compartments too low or too narrow for the material;
+  - warnings (orange): side panels that do not stand on a side panel below,
+    connections without a partner or without a shared panel height;
+  - tips: neighbours that could be connected, with a "Connect all
+    neighbours" button.
+- Compartments with problems are outlined in the grid; clicking a message
+  selects the compartment.
+
+### Changed
+- "Add compartment" puts the new compartment at the lowest free place, on the
+  floor or on another compartment, instead of the top left corner.
+
 ## 2.2.0
 
 ### Added

@@ -58,7 +58,17 @@ export function resetGrid(gridParentElementId: string): void {
 	gridParentElement.appendChild(gridElement);
 }
 
-export function calculateGrid(gridOptions: GridStackOptions, shelf: Shelf, basicBox: Box, userBoxes: Box[]): void {
+/**
+ * Draws the compartments into the grid.
+ * @param highlight CSS class per compartment id, e.g. to mark problems
+ */
+export function calculateGrid(
+	gridOptions: GridStackOptions,
+	shelf: Shelf,
+	basicBox: Box,
+	userBoxes: Box[],
+	highlight: Map<number, string> = new Map(),
+): void {
 	const grid = GridStack.init(gridOptions);
 	if (!grid) {
 		console.error('No Grid Element');
@@ -78,6 +88,8 @@ export function calculateGrid(gridOptions: GridStackOptions, shelf: Shelf, basic
 		item.addEventListener('click', () => useActiveBoxStore().setActiveBox(box));
 		if (!box.validDimensions) item.classList.add('box--invalid');
 		if (box.backSide) item.classList.add('box--backside');
+		const highlightClass = highlight.get(box.id);
+		if (highlightClass) item.classList.add(highlightClass);
 
 		const content = item.querySelector('.grid-stack-item-content');
 		if (content) content.textContent = `${compartmentLabel(numbers.get(box.id) ?? 0)} (${box.height} × ${box.width})`;

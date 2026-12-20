@@ -30,6 +30,13 @@ describe('missingFor', () => {
 		expect(missingFor('layout', state({ userBoxes: [] }))).toMatch(/at least one/);
 	});
 
+	it('asks to fix layout errors, but not warnings', () => {
+		const issue = { kind: 'floating' as const, boxIds: [1], message: '' };
+		expect(missingFor('cut', state({ layoutIssues: [{ ...issue, severity: 'error' }] }))).toMatch(/marked in red/);
+		expect(missingFor('cut', state({ layoutIssues: [{ ...issue, severity: 'warning' }] }))).toBeUndefined();
+		expect(missingFor('shelf', state({ layoutIssues: [{ ...issue, severity: 'error' }] }))).toBeUndefined();
+	});
+
 	it('asks to fix compartments that no longer fit', () => {
 		const box: Box = state().userBoxes[0];
 		box.height = 250;

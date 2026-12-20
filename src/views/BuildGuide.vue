@@ -57,9 +57,7 @@ const project = useProjectStore();
 const boxes = computed(() => project.userBoxes);
 const numbers = computed(() => numberCompartments(boxes.value));
 /** The grid row below the shelf: the floor */
-const floorRow = computed(() =>
-	project.shelf.height && project.basicBox.height ? Math.floor(project.shelf.height / project.basicBox.height) : undefined,
-);
+const floorRow = computed(() => project.rows);
 const guide = computed(() => buildGuide(boxes.value, cutList(boxes.value, project.material, project.unit).totalParts, floorRow.value));
 
 const viewBox = computed(() => {

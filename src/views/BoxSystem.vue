@@ -6,7 +6,7 @@
 			shelf stands on the floor: start at the bottom row and put compartments on top of each other.
 		</p>
 
-		<o-button @click="createBoxToArray(userBoxes, shelf, possibleUserBoxDimensions)">Add compartment</o-button>
+		<o-button @click="addCompartment">Add compartment</o-button>
 		<o-button :disabled="userBoxes.length === 0" @click="deleteAllBoxes()">Delete all compartments</o-button>
 		<div v-if="invalidBoxes.length > 0" class="layout__warning">
 			{{ invalidBoxes.length }} compartment(s) (hatched) have a size that no longer fits. Change their size or delete them.
@@ -14,6 +14,19 @@
 		<div id="grid">
 			<div class="grid-stack"></div>
 		</div>
+
+		<div v-if="project.layoutIssues.length > 0" class="layout-issues">
+			<h2>Check your layout</h2>
+			<ul>
+				<li v-for="(issue, index) in project.layoutIssues" :key="index" :class="`layout-issues--${issue.severity}`">
+					<button type="button" @click="select(issue.boxIds[0])">
+						<strong>{{ severityLabels[issue.severity] }}:</strong> {{ issue.message }}
+					</button>
+				</li>
+			</ul>
+			<o-button v-if="project.layoutIssues.some((i) => i.kind === 'notConnected')" @click="connectAll">Connect all neighbours</o-button>
+		</div>
+		<p v-else-if="userBoxes.length > 0" class="layout-issues--ok">✓ The layout looks good.</p>
 
 		<div v-if="activeBox">
 			<div class="container--atom">
@@ -80,7 +93,8 @@ import { type GridStackOptions } from 'gridstack';
 import { unitType } from 'makerjs';
 
 import { type Box, type Shelf } from '@/logic/calculator';
-import { createBoxToArray } from '@/logic/box';
+import { createBox } from '@/logic/box';
+import { type Severity, addConnectors, freeSpot } from '@/logic/layoutChecks';
 import { calculateGrid, resetGrid } from '@/logic/boxGrid';
 import { downloadBoxSVG } from '@/logic/svg';
 import { compartmentLabel, numberCompartments } from '@/logic/shelf';
@@ -106,19 +120,48 @@ const activeBox = computed(() => store.activeBox);
 const compartmentNumbers = computed(() => numberCompartments(userBoxes));
 const invalidBoxes = computed(() => userBoxes.filter((box) => !box.validDimensions));
 
+const severityLabels: Record<Severity, string> = { error: 'Problem', warning: 'Warning', tip: 'Tip' };
+
+/** Grid highlight per compartment: the most severe problem it has */
+const highlight = computed(() => {
+	const classes = new Map<number, string>();
+	for (const issue of [...project.layoutIssues].reverse()) {
+		if (issue.severity === 'tip') continue;
+		issue.boxIds.forEach((id) => classes.set(id, `box--${issue.severity}`));
+	}
+	return classes;
+});
+
 let mounted = false;
-const drawGrid = () => calculateGrid(gridOptions(shelf, basicBox), shelf, basicBox, userBoxes);
+const drawGrid = () => calculateGrid(gridOptions(shelf, basicBox), shelf, basicBox, userBoxes, highlight.value);
 
 onMounted(() => {
 	mounted = true;
 	drawGrid();
 });
 
-watch([shelf, basicBox, userBoxes], () => {
+watch([shelf, basicBox, userBoxes, highlight], () => {
 	if (!mounted) return;
 	resetGrid('grid');
 	drawGrid();
 });
+
+/** Adds a basic compartment at the lowest free place, standing on the floor or on another compartment */
+function addCompartment(): void {
+	const box = createBox(shelf, possibleUserBoxDimensions.value);
+	const spot = project.columns && project.rows ? freeSpot(userBoxes, project.columns, project.rows) : undefined;
+	if (spot) Object.assign(box, spot);
+	userBoxes.push(box);
+}
+
+function select(id: number | undefined): void {
+	const box = userBoxes.find((b) => b.id === id);
+	if (box) store.setActiveBox(box);
+}
+
+function connectAll(): void {
+	addConnectors(userBoxes);
+}
 
 // Remove boxes from the existing reactive array (never reassign it): the
 // template and watchers keep a reference to it and redraw the grid.
@@ -151,6 +194,65 @@ function deleteAllBoxes(): void {
 
 	&--backside {
 		background-color: black;
+	}
+
+	&--error {
+		outline: 4px solid #c00;
+		outline-offset: -4px;
+	}
+
+	&--warning {
+		outline: 4px dashed #e08a00;
+		outline-offset: -4px;
+	}
+}
+
+.layout-issues {
+	text-align: left;
+	max-width: 720px;
+	margin: 16px auto;
+
+	h2 {
+		text-align: center;
+	}
+
+	ul {
+		list-style: none;
+		padding: 0;
+	}
+
+	li {
+		margin-bottom: 6px;
+		padding-left: 8px;
+		border-left: 4px solid;
+
+		&.layout-issues--error {
+			border-color: #c00;
+			color: #900;
+		}
+
+		&.layout-issues--warning {
+			border-color: #e08a00;
+		}
+
+		&.layout-issues--tip {
+			border-color: #4c8c4a;
+		}
+	}
+
+	button {
+		border: none;
+		background: none;
+		padding: 2px 0;
+		font: inherit;
+		color: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	&--ok {
+		color: #2d6b2b;
+		font-weight: bold;
 	}
 }
 
