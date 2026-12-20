@@ -9,6 +9,7 @@ import {
 } from 'gridstack';
 import { type BoxGridChange, updateBoxGridPosition, updateBoxSize } from './box';
 import { useActiveBoxStore } from '@/store/activeBox';
+import { compartmentLabel, numberCompartments } from './shelf';
 
 /**
  * Creates the gridstack widget options for a box.
@@ -69,6 +70,7 @@ export function calculateGrid(gridOptions: GridStackOptions, shelf: Shelf, basic
 
 	grid.removeAll();
 
+	const numbers = numberCompartments(userBoxes);
 	userBoxes.forEach((box) => {
 		const item = grid.addWidget(boxToWidget(box));
 		if (!item) return;
@@ -78,7 +80,7 @@ export function calculateGrid(gridOptions: GridStackOptions, shelf: Shelf, basic
 		if (box.backSide) item.classList.add('box--backside');
 
 		const content = item.querySelector('.grid-stack-item-content');
-		if (content) content.textContent = box.content;
+		if (content) content.textContent = `${compartmentLabel(numbers.get(box.id) ?? 0)} (${box.height} × ${box.width})`;
 	});
 }
 

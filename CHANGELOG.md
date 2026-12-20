@@ -1,0 +1,91 @@
+# Changelog
+
+All notable changes to this project are documented here. The project follows
+[Semantic Versioning](https://semver.org/): every development phase is a minor
+release, every feature within a phase a patch release.
+
+## 2.1.4
+
+### Added
+- The project is saved in the browser as you work and restored on the next
+  visit.
+- Save the project as a file (`shelf 2000x3000x400.shelf.json`) and open it
+  again later or on another computer; files that are not projects or come from
+  a newer version are refused with a message.
+- "New project" starts over (after asking, if there are compartments).
+
+### Changed
+- Changing the shelf keeps the basic compartment's size if it still fits.
+
+## 2.1.3
+
+### Added
+- Test piece: a small strip with seven slots and a loose tab to cut before the
+  shelf. Each slot has its joint play (-0.2 to +0.4 mm) engraved below it;
+  the tab is pushed into the slots to find the best fit. Both parts are kerf
+  compensated like the shelf parts.
+- Joint play setting: enlarges (or with a negative value shrinks) every slot
+  and the connector notches by that amount, so the joints can be made tighter
+  or looser without changing the parts. Default 0, i.e. as before.
+
+## 2.1.2
+
+### Added
+- Build guide: step-by-step instructions for the whole shelf, from cutting and
+  sorting the parts to building every compartment in order, placing it on the
+  floor or on the compartments below and putting in the connectors at the right
+  moment. A small map shows where each compartment goes. It can be printed.
+- The guide warns about compartments with nothing to stand on.
+
+### Changed
+- The example compartments form a shelf that can actually be built: standing
+  on the floor, with stacked and connected compartments and a back panel.
+
+## 2.1.1
+
+### Added
+- Every part has its name engraved on it, e.g. `C3 SIDE` or `C2 TOP/BOTTOM`,
+  so the parts can be told apart after cutting. The text is drawn as single
+  red lines (a built-in stroke font) on its own `engrave` layer: set the
+  machine to engrave or score red lines. Upright text on side and back panels
+  shows which way is up. It can be switched off in the basic settings.
+
+## 2.1.0
+
+### Added
+- Cut list: every part with the quantity to cut and its size, per compartment,
+  plus the connectors. It can be printed and is included in the downloads as
+  `cut-list.txt`.
+- Compartments are numbered in building order (C1 = bottom left); the number
+  is shown in the grid, the compartment details and the downloads.
+- Download files are named with how often to cut them, e.g.
+  `side panel (cut 2x).svg`. Connectors are counted per connection: one where
+  the bottom panels of two neighbours line up, one where the top panels do.
+
+### Fixed
+- A compartment with a connector on the left side only now gets its plain
+  right side panel in the download.
+
+### Changed
+- The project settings, shelf and compartments live in one store.
+
+## 2.0.1
+
+### Fixed
+- The parts of a compartment now actually fit together:
+  - the tabs of the top/bottom panels line up with the slots in the side panels
+    (they were 20 mm off at the front and back),
+  - the back panel fits between the top and bottom panels and its tabs line up
+    with the slots in the side and top/bottom panels,
+  - the connector can be assembled: its slots in the side panels are twice as
+    tall, so it can be pushed through above the panel and dropped into the
+    T-shaped notches. The top panel sits one material thickness lower to keep
+    that slot closed.
+- Slots stay apart on shallow compartments (the distance to the front and back
+  edge shrinks with the depth).
+
+## 2.0.0
+
+- Vite, Vue 3.5, TypeScript 6, Pinia, Oruga 0.14, gridstack 14, Bun.
+- Vitest tests, GitHub Actions CI and GitHub Pages deployment.
+- Kerf compensation, float-safe size checks, ZIP downloads.
