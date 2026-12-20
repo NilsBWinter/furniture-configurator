@@ -27,8 +27,8 @@ export interface Machine {
  * A definition for a machine type
  */
 export type MachineTypeDefinition = {
-	[k in machineTypes]: Machine
-}
+	[k in machineTypes]: Machine;
+};
 
 /**
  * Const hollding the supported machine types
@@ -43,7 +43,7 @@ export const machines: MachineTypeDefinition = {
 		processingArea: {},
 		dogboneRadius: 1,
 	},
-}
+};
 
 /**
  * Interface for the Material to be processed
@@ -60,20 +60,6 @@ export interface ProcessingArea {
 	longSide?: number;
 	shortSide?: number;
 }
-
-// export function isProcessingArea(obj: unknown): obj is ProcessingArea {
-//     return (
-//         typeof obj === "object" &&
-//         obj !== null &&
-//         Object.hasKey(obj, "longSide") &&
-//         typeof obj.longSide === "number" &&
-//         Object.hasKey(obj, "shortSide") &&
-//         typeof obj.shortSide === "number" &&
-
-//         obj.longSide <= obj.shortSide
-
-//     );
-// }
 
 /**
  * Inteface of a Box of the Shelf
@@ -150,7 +136,13 @@ export interface BoxDimensions {
 export function isValidShelf(shelf: Shelf, machine: Machine): boolean {
 	const tolerance = machine.tolerance ? machine.tolerance : 0;
 	if (typeof machine.processingArea.longSide === 'undefined') return false;
-	else return typeof shelf.height === 'number' && typeof shelf.width === 'number' && typeof shelf.depth === 'number' && shelf.depth <= machine.processingArea.longSide + tolerance;
+	else
+		return (
+			typeof shelf.height === 'number' &&
+			typeof shelf.width === 'number' &&
+			typeof shelf.depth === 'number' &&
+			shelf.depth <= machine.processingArea.longSide + tolerance
+		);
 }
 
 export function isValidLongHeight(shelf: Shelf, machine: Machine, height: number): boolean {
@@ -195,10 +187,20 @@ export function isValidShortWidth(shelf: Shelf, machine: Machine, width: number)
 
 export function isValidLongDepth(shelf: Shelf, machine: Machine, depth: number): boolean {
 	const tolerance = machine.tolerance ? machine.tolerance : 0;
-	return typeof machine.processingArea.longSide !== 'undefined' && depth === shelf.depth && depth <= machine.processingArea.longSide + tolerance && depth >= 0;
+	return (
+		typeof machine.processingArea.longSide !== 'undefined' &&
+		depth === shelf.depth &&
+		depth <= machine.processingArea.longSide + tolerance &&
+		depth >= 0
+	);
 }
 
 export function isValidShortDepth(shelf: Shelf, machine: Machine, depth: number): boolean {
 	const tolerance = machine.tolerance ? machine.tolerance : 0;
-	return typeof machine.processingArea.shortSide !== 'undefined' && depth === shelf.depth && depth <= machine.processingArea.shortSide + tolerance && depth >= 0;
+	return (
+		typeof machine.processingArea.shortSide !== 'undefined' &&
+		depth === shelf.depth &&
+		depth <= machine.processingArea.shortSide + tolerance &&
+		depth >= 0
+	);
 }

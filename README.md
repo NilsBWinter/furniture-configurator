@@ -31,7 +31,8 @@ bun run lint:fix
 
 ### Format source files
 ```
-bun run format
+bun run format        # rewrite files
+bun run format:check  # only check (runs in CI)
 ```
 
 ### Run the tests

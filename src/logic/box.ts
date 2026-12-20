@@ -23,7 +23,7 @@ export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
 		height: boxDimensions.heights[0],
 		width: boxDimensions.widths[0],
 		depth: shelf.depth ? shelf.depth : 0,
-		
+
 		possibleBoxDimensions: boxDimensions,
 
 		id: getRandomInt(1, 9999),
@@ -45,7 +45,6 @@ export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
 			return box.possibleBoxDimensions.heights.length;
 		},
 
-
 		connectorLeft: false,
 		connectorRight: false,
 
@@ -57,7 +56,6 @@ export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
 		},
 
 		backSide: false,
-
 
 		get content() {
 			return `Compartment ${box.h}.${box.w}`;
@@ -80,10 +78,10 @@ export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
  * @param width width of the Box
  */
 export function createTestBox(shelf: Shelf, possibleBoxDimensions: BoxDimensions, gridX: number, gridY: number, height: number, width: number) {
-    const box = createBox(shelf, possibleBoxDimensions);
+	const box = createBox(shelf, possibleBoxDimensions);
 
-    box.x = gridX;
-    box.y = gridY;
+	box.x = gridX;
+	box.y = gridY;
 	box.height = height;
 	box.width = width;
 	// box.noMove = true;
@@ -144,7 +142,6 @@ export function calculatePossibleBasicBoxDimensions(shelf: Shelf, machine: Machi
 		};
 }
 
-
 /**
  * Function to calculate all possible Box Dimensions based on a base Box
  *
@@ -162,7 +159,7 @@ export function calculatePossibleUserBoxDimensions(shelf: Shelf, processingArea:
 		const width = basicBox.width * step;
 		if (basicBox.height * step <= shelfHeight) heights.push(height);
 		if (basicBox.width * step <= shelfWidth) widths.push(width);
-	})
+	});
 	return {
 		heights: heights,
 		widths: widths,
@@ -191,10 +188,10 @@ export interface BoxGridChange {
 
 export function updateBoxGridPosition(boxes: Box[], changedBox: BoxGridChange) {
 	boxes.forEach((box) => {
-			if (box.id === changedBox.id) {
-				box.x = changedBox.x;
-				box.y = changedBox.y;
-			}
+		if (box.id === changedBox.id) {
+			box.x = changedBox.x;
+			box.y = changedBox.y;
+		}
 	});
 }
 

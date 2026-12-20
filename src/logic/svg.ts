@@ -4,7 +4,6 @@ import { unitType } from 'makerjs';
 import { type Box, type Material, Connector, type Machine, type Unit } from './calculator';
 import { boxCoordinates, Components } from './boxCoordinates';
 
-
 export interface DownloadSVG {
 	left: string;
 	right: string;
@@ -21,10 +20,15 @@ export interface DownloadSVG {
  * @param component component(Side) that should be given back as an SVG as a String
  * @param svgOptions Optional render Options of the SVG see maker.js Docu
  */
-export function getSVG(box: Box, material: Material, machine: Machine, component: Components, svgOptions?: makerjs.exporter.ISVGRenderOptions): string {
+export function getSVG(
+	box: Box,
+	material: Material,
+	machine: Machine,
+	component: Components,
+	svgOptions?: makerjs.exporter.ISVGRenderOptions,
+): string {
 	return makerjs.exporter.toSVG(boxCoordinates(box, material, machine)[component], svgOptions);
 }
-
 
 /**
  * Function to Download all box Components(Side) as SVG
@@ -41,13 +45,13 @@ export function downloadBoxSVG(box: Box, material: Material, machine: Machine, u
 	const svgOptionsGround: makerjs.exporter.ISVGRenderOptions = {
 		// strokeWidth: '0.1',
 		units: unitType[unit],
-	}
+	};
 	const svgOptionsConnector: makerjs.exporter.ISVGRenderOptions = {
 		// strokeWidth: '0.1',
 		origin: [0, mTchickness * 8],
 		units: unitType[unit],
-	}
-	const downloadSVGs: DownloadSVG= {
+	};
+	const downloadSVGs: DownloadSVG = {
 		left: getSVG(box, material, machine, Components.leftSide, svgOptions),
 		right: '',
 		ground: getSVG(box, material, machine, Components.groundSide, svgOptionsGround),
@@ -83,5 +87,5 @@ export function downloadBoxSVG(box: Box, material: Material, machine: Machine, u
  * @param material
  */
 export function downloadBoxesSVG(boxes: Box[], material: Material, machine: Machine, unit: Unit) {
-	boxes.forEach(box => downloadBoxSVG(box, material, machine, unit));
+	boxes.forEach((box) => downloadBoxSVG(box, material, machine, unit));
 }
