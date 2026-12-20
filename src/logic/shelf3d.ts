@@ -1,7 +1,7 @@
 import makerjs, { type IModel } from 'makerjs';
 import { type Box, type Machine, type Material } from './calculator';
 import { boxCoordinates } from './boxCoordinates';
-import { PartKind, findConnections, keySlots, stackKeys } from './shelf';
+import { PartKind, connectorNotches, findConnections, keySlots, stackKeys } from './shelf';
 
 export type Point = [number, number];
 export type Vector = [number, number, number];
@@ -63,6 +63,7 @@ export function shelfParts(
 	rows: number,
 	material: Material,
 	machine: Machine,
+	spareNotches = false,
 ): Part3D[] {
 	const t = material.thickness ?? 0;
 	if (t <= 0) return [];
@@ -76,7 +77,7 @@ export function shelfParts(
 	let key: IModel | undefined;
 
 	for (const box of boxes) {
-		const coordinates = boxCoordinates(box, material, nominal, 'Millimeter', keySlots(box, keys));
+		const coordinates = boxCoordinates(box, material, nominal, 'Millimeter', keySlots(box, keys), connectorNotches(box, boxes, spareNotches));
 		connector ??= coordinates.connector;
 		key ??= coordinates.key;
 		const x = box.x * basicBox.width;

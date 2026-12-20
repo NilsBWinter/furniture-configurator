@@ -164,7 +164,7 @@ export function nestShelf(boxes: readonly Box[], exportSettings: ExportSettings)
 	const sheetWidth = machine.processingArea.longSide ?? 0;
 	const sheetHeight = machine.processingArea.shortSide ?? 0;
 
-	const list = cutList(boxes, settings.material, unit);
+	const list = cutList(boxes, settings.material, unit, settings.spareNotches);
 	const items: PackItem<NestedPart>[] = [];
 	const addItem = (box: Box, kind: PartKind, number: number | undefined, name: string) => {
 		const model = partModel(box, kind, number, settings);
@@ -208,7 +208,7 @@ export function sheetsZip(boxes: readonly Box[], settings: ExportSettings): Uint
 	nested.sheets.forEach((svg, i) => {
 		files[sheetFileName(i, nested.sheets.length, nested.sheetWidth, nested.sheetHeight, settings.svgUnit ?? settings.unit)] = strToU8(svg);
 	});
-	const list = cutList(boxes, settings.material, settings.unit);
+	const list = cutList(boxes, settings.material, settings.unit, settings.spareNotches);
 	files[`${t('files.cutList')}.txt`] = strToU8(cutListText(list, settings.svgUnit ?? settings.unit, settings.material.thickness));
 	return zipSync(files);
 }

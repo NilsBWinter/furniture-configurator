@@ -61,9 +61,10 @@ const floorRow = computed(() => project.rows);
 const guide = computed(() =>
 	buildGuide(
 		boxes.value,
-		cutList(boxes.value, project.material, 'Millimeter').totalParts,
+		cutList(boxes.value, project.material, 'Millimeter', project.options.spareNotches).totalParts,
 		floorRow.value,
 		stackKeys(boxes.value, project.material),
+		project.options.spareNotches,
 	),
 );
 

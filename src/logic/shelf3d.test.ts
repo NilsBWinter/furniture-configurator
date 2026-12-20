@@ -148,6 +148,14 @@ describe('shelfParts', () => {
 		expect(overlaps(parts, 1.1)).toEqual([]);
 	});
 
+	it('fits with spare notches too', () => {
+		setActivePinia(createPinia());
+		const project = useProjectStore();
+		project.load(testShelfProject());
+		const parts = shelfParts(project.userBoxes, project.basicBox, project.rows ?? 0, project.material, project.machine, true);
+		expect(overlaps(parts, 1.1)).toEqual([]);
+	});
+
 	it('fits every tab into its slot in the main example and with dogbones', () => {
 		expect(overlaps(load(exampleProject()), 3)).toEqual([]);
 		setActivePinia(createPinia());

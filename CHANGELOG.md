@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.5.2
+
+### Changed
+- Connector notches are only cut where a connector goes: a side panel gets
+  the notch at the bottom and/or the top edge, and only the bottom or the top
+  panel the T-shaped notch, depending on where the neighbour is connected.
+  The cut list, downloads, sheets, guide and 3D view follow this; a
+  compartment gets the same side panel twice only when both sides are notched
+  alike.
+
+### Added
+- Option "Also cut notches for connectors that are not used yet" in the
+  machine step (off by default): every side with a connection ticked gets
+  both notches, so the compartments can be rearranged later. Saved with the
+  project.
+
 ## 2.5.1
 
 ### Added

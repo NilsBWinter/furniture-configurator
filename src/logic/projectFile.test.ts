@@ -52,6 +52,18 @@ describe('project files', () => {
 		expect([second.h, second.validDimensions, second.connectorLeft]).toEqual([2, true, true]);
 	});
 
+	it('keeps the spare notches option, off for older files', () => {
+		const project = fillProject();
+		project.options.spareNotches = true;
+		const data = project.toData();
+		expect(data.options.spareNotches).toBe(true);
+		expect(parseProject(JSON.stringify(data)).options.spareNotches).toBe(true);
+		const older = { ...data, options: { engraveLabels: true } };
+		expect(parseProject(JSON.stringify(older)).options.spareNotches).toBe(false);
+		project.load(parseProject(JSON.stringify(older)));
+		expect(project.options.spareNotches).toBe(false);
+	});
+
 	it('starts a new project empty', () => {
 		const project = fillProject();
 		project.reset();

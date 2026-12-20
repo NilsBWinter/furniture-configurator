@@ -87,7 +87,7 @@ import { downloadSheets, nestShelf } from '@/logic/nesting';
 
 const project = useProjectStore();
 const material = project.material;
-const list = computed(() => cutList(project.userBoxes, project.material, 'Millimeter'));
+const list = computed(() => cutList(project.userBoxes, project.material, 'Millimeter', project.options.spareNotches));
 /** Connectors and keys: the same for the whole shelf */
 const sharedParts = computed(() => [list.value.connectors, list.value.keys].filter((part): part is Part => part !== undefined));
 

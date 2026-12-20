@@ -88,6 +88,11 @@ const de: typeof en = {
 		labelsHelpTitle: 'Wie wird die Beschriftung gemacht?',
 		labelsHelp:
 			'Die Namen (z. B. F3 SEITE) sind rot gezeichnet, die Schnitte schwarz. Stelle deine Maschine so ein, dass sie rote Linien graviert oder anritzt (Laser: wenig Leistung, hohe Geschwindigkeit; CNC: ein V-Fräser, oder lass die roten Linien weg). Aufrechte Schrift zeigt, wo oben ist, bei Boden und Deckel, wo vorne ist.',
+		notches: 'Kerben für Verbinder',
+		spareNotches: 'Auch Kerben für noch nicht genutzte Verbinder schneiden',
+		notchesHelpTitle: 'Was sind Reservekerben?',
+		notchesHelp:
+			'Normalerweise wird eine Kerbe für einen Verbinder nur dort geschnitten, wo ein Verbinder hinkommt: unten, oben oder an beiden Stellen. Mit Reservekerben bekommt jede Seite mit einer Verbindung unten und oben eine Kerbe, und Boden und Deckel bekommen die T-förmige Kerbe. Dann kannst du die Fächer später umstellen, ohne neue Teile zu schneiden. Ungenutzte Kerben bleiben als kleine Lücken offen.',
 	},
 	presets: {
 		'laser-small': 'Kleiner Lasercutter (600 × 400 mm)',

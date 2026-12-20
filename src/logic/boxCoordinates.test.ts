@@ -256,6 +256,32 @@ describe('parts fit together', () => {
 	});
 });
 
+describe('connector notches', () => {
+	const t = 20;
+	/** Whether the side panel's edge runs at height y across the middle field (160 to 240): notched there */
+	const middleNotch = (model: IModel, y: number) => {
+		const points = (makerjs.model.findChains(model) as IChain[]).flatMap((c) => makerjs.chain.toKeyPoints(c));
+		return points.some((p, i) => {
+			const q = points[(i + 1) % points.length];
+			return Math.abs(p[1] - y) < 1e-6 && Math.abs(q[1] - y) < 1e-6 && Math.min(p[0], q[0]) <= 160 && Math.max(p[0], q[0]) >= 240;
+		});
+	};
+	const tNotch = (model: IModel) => notchOpening(model, t) > 0;
+
+	it('cuts the notches only on the levels given', () => {
+		const bottomOnly = { left: { bottom: true, top: false }, right: { bottom: false, top: false } };
+		const parts = boxCoordinates(box(), material, laser(0), 'Millimeter', undefined, bottomOnly);
+		// left side panel: notched at the bottom (the edge runs at y = t there), not at the top
+		expect(middleNotch(parts.leftSide, t)).toBe(true);
+		expect(middleNotch(parts.leftSide, 200 - t)).toBe(false);
+		expect(middleNotch(parts.rightSide, t)).toBe(false);
+		// the T-shaped notch only in the bottom panel, on the left
+		expect(tNotch(parts.groundSide)).toBe(true);
+		expect(tNotch(parts.topSide)).toBe(false);
+		expect(measure(parts.groundSide).outline).toMatchObject({ width: 600, height: 400 });
+	});
+});
+
 describe('joint play', () => {
 	const play = 0.3;
 	const nominal = boxCoordinates(box(), material, laser(0), 'Millimeter', keys);

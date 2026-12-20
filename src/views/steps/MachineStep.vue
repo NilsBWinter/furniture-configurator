@@ -55,6 +55,11 @@
 					<o-checkbox v-model="project.options.engraveLabels" variant="warning">{{ $t('machine.engrave') }}</o-checkbox>
 				</o-field>
 				<HelpTip :title="$t('machine.labelsHelpTitle')">{{ $t('machine.labelsHelp') }}</HelpTip>
+
+				<o-field :label="$t('machine.notches')">
+					<o-checkbox v-model="project.options.spareNotches" variant="warning">{{ $t('machine.spareNotches') }}</o-checkbox>
+				</o-field>
+				<HelpTip :title="$t('machine.notchesHelpTitle')">{{ $t('machine.notchesHelp') }}</HelpTip>
 			</div>
 		</div>
 	</div>
