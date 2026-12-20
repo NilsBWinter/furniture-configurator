@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.1.4
+
+### Added
+- The project is saved in the browser as you work and restored on the next
+  visit.
+- Save the project as a file (`shelf 2000x3000x400.shelf.json`) and open it
+  again later or on another computer; files that are not projects or come from
+  a newer version are refused with a message.
+- "New project" starts over (after asking, if there are compartments).
+
+### Changed
+- Changing the shelf keeps the basic compartment's size if it still fits.
+
 ## 2.1.3
 
 ### Added

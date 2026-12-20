@@ -2,6 +2,7 @@
 	<div class="calculator">
 		<h1>Shelf-Configurator</h1>
 
+		<ProjectBar />
 		<BasicSettings />
 		<BoxSystem />
 		<CutList />
@@ -13,10 +14,12 @@
 import BasicSettings from './BasicSettings.vue';
 import BoxSystem from './BoxSystem.vue';
 import BuildGuide from './BuildGuide.vue';
+import ProjectBar from './ProjectBar.vue';
 import CutList from './CutList.vue';
 
 export default {
 	components: {
+		ProjectBar,
 		BasicSettings,
 		BoxSystem,
 		CutList,

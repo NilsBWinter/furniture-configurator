@@ -146,17 +146,11 @@
 </template>
 
 <script lang="ts">
-import { computed, type ComputedRef, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 
 import { type Box, type Shelf, type BoxDimensions, isValidShelf } from '../logic/calculator';
-import {
-	createTestBox,
-	createBoxToArray,
-	calculatePossibleBasicBoxDimensions,
-	calculatePossibleUserBoxDimensions,
-	updateBoxDimensions,
-} from '../logic/box';
+import { createTestBox, createBoxToArray, updateBoxDimensions } from '../logic/box';
 import { calculateGrid, resetGrid } from '../logic/boxGrid';
 import { downloadBoxSVG, downloadBoxesSVG } from '../logic/svg';
 
@@ -211,8 +205,6 @@ export default {
 		const material = project.material;
 
 		const activeBox = computed(() => store.activeBox);
-		const basicBoxSteps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-		const userBoxSteps = [1, 2, 3, 4, 5];
 
 		let mounted = false;
 
@@ -220,13 +212,9 @@ export default {
 
 		const userBoxes = project.userBoxes;
 
-		const possibleBasicBoxDimensions = computed((): BoxDimensions => calculatePossibleBasicBoxDimensions(shelf, machine.value, basicBoxSteps));
+		const { possibleBasicBoxDimensions, possibleUserBoxDimensions } = storeToRefs(project);
 
 		const basicBox = project.basicBox;
-
-		const possibleUserBoxDimensions: ComputedRef<BoxDimensions> = computed((): BoxDimensions =>
-			calculatePossibleUserBoxDimensions(shelf, machine.value.processingArea, basicBox, userBoxSteps),
-		);
 
 		const compartmentNumbers = computed(() => numberCompartments(userBoxes));
 
@@ -240,9 +228,11 @@ export default {
 
 		watch(shelf, () => {
 			if (isValidShelf(shelf, machine.value)) {
-				basicBox.possibleBoxDimensions = possibleBasicBoxDimensions.value;
-				basicBox.height = basicBox.possibleBoxDimensions.heights[0];
-				basicBox.width = basicBox.possibleBoxDimensions.widths[0];
+				// Keep the basic compartment's size if it still fits the shelf (e.g. after opening a project)
+				const possible = possibleBasicBoxDimensions.value;
+				basicBox.possibleBoxDimensions = possible;
+				if (!possible.heights.includes(basicBox.height)) basicBox.height = possible.heights[0];
+				if (!possible.widths.includes(basicBox.width)) basicBox.width = possible.widths[0];
 				basicBox.depth = shelf.depth ? shelf.depth : 0;
 			}
 		});
