@@ -6,6 +6,7 @@ import { steps, missingFor } from './steps';
 import { buildGuide } from './guide';
 import { cutList, findConnections, PartKind } from './shelf';
 import { nestShelf } from './nesting';
+import { machinePresets } from './presets';
 
 function load(data: ReturnType<typeof exampleProject>) {
 	setActivePinia(createPinia());
@@ -52,5 +53,13 @@ describe('example projects', () => {
 		const project = load(testShelfProject());
 		// about 0.49 m² of parts: three sheets of 600 × 400 mm
 		expect(nestShelf(project.userBoxes, project.exportSettings).sheets.length).toBeLessThanOrEqual(3);
+	});
+
+	it('test shelf can be cut on a SCULPFUN S30', () => {
+		const project = load(testShelfProject());
+		project.applyMachinePreset(machinePresets.find((p) => p.id === 'sculpfun-s30')!);
+		const nested = nestShelf(project.userBoxes, project.exportSettings);
+		expect(nested.tooBig).toEqual([]);
+		expect(nested.sheets.length).toBeGreaterThan(0);
 	});
 });

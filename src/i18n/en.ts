@@ -62,6 +62,12 @@ export default {
 		unit: 'Unit:',
 		yours: 'Your machine:',
 		other: 'Other machine',
+		sizes: 'Typical sizes',
+		models: 'Machine models',
+		notes: {
+			'sculpfun-s30':
+				'Diode laser (5, 10 or 20 W). The bed is sold as 410 × 400 mm, but with the limit switches fitted only about 385 × 380 mm can be reached, so that is used here. It cuts plywood and MDF up to 6 mm; the 5 W model needs several passes for 4 and 6 mm. It cannot cut clear or light acrylic: the blue light passes through it.',
+		},
 		type: 'Machine type:',
 		laser: 'Laser cutter',
 		cnc: 'CNC router (mill)',
@@ -89,6 +95,7 @@ export default {
 		'laser-medium': 'Medium laser cutter (1000 × 600 mm)',
 		'laser-large': 'Large laser cutter (1300 × 900 mm)',
 		'cnc-router': 'CNC router (2500 × 1250 mm)',
+		'sculpfun-s30': 'SCULPFUN S30 (385 × 380 mm)',
 		'plywood-3': 'Plywood 3 mm',
 		'plywood-4': 'Plywood 4 mm',
 		'plywood-6': 'Plywood 6 mm',
@@ -106,6 +113,7 @@ export default {
 		intro: "What do you cut the shelf from? The material's thickness decides how wide the slots are.",
 		yours: 'Your material:',
 		other: 'Other material',
+		unsuitable: 'The {machine} does not cut this material well. Choose one of the materials in the list.',
 		thickness: 'Measured thickness:',
 		caliper:
 			'Sheets are rarely as thick as sold: 6 mm plywood is often between 5.6 and 6.2 mm. Measure your sheet with a caliper in a few places and enter the average.',

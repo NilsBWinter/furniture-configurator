@@ -61,6 +61,12 @@ const de: typeof en = {
 		unit: 'Einheit:',
 		yours: 'Deine Maschine:',
 		other: 'Andere Maschine',
+		sizes: 'Typische Größen',
+		models: 'Maschinenmodelle',
+		notes: {
+			'sculpfun-s30':
+				'Diodenlaser (5, 10 oder 20 W). Die Arbeitsfläche wird mit 410 × 400 mm angegeben, mit montierten Endschaltern sind aber nur etwa 385 × 380 mm erreichbar; diese Größe wird hier verwendet. Er schneidet Sperrholz und MDF bis 6 mm; das 5-W-Modell braucht für 4 und 6 mm mehrere Durchgänge. Klares oder helles Acryl kann er nicht schneiden: Das blaue Licht geht hindurch.',
+		},
 		type: 'Maschinenart:',
 		laser: 'Lasercutter',
 		cnc: 'CNC-Fräse',
@@ -87,6 +93,7 @@ const de: typeof en = {
 		'laser-small': 'Kleiner Lasercutter (600 × 400 mm)',
 		'laser-medium': 'Mittlerer Lasercutter (1000 × 600 mm)',
 		'laser-large': 'Großer Lasercutter (1300 × 900 mm)',
+		'sculpfun-s30': 'SCULPFUN S30 (385 × 380 mm)',
 		'cnc-router': 'CNC-Fräse (2500 × 1250 mm)',
 		'plywood-3': 'Sperrholz 3 mm',
 		'plywood-4': 'Sperrholz 4 mm',
@@ -105,6 +112,7 @@ const de: typeof en = {
 		intro: 'Woraus schneidest du das Regal? Die Dicke des Materials bestimmt, wie breit die Schlitze sind.',
 		yours: 'Dein Material:',
 		other: 'Anderes Material',
+		unsuitable: 'Der {machine} schneidet dieses Material nicht gut. Wähle eines der Materialien aus der Liste.',
 		thickness: 'Gemessene Dicke:',
 		caliper:
 			'Platten sind selten so dick wie angegeben: 6-mm-Sperrholz hat oft zwischen 5,6 und 6,2 mm. Miss deine Platte mit einem Messschieber an mehreren Stellen und gib den Durchschnitt ein.',

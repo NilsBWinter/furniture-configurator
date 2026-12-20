@@ -11,6 +11,9 @@
 						<option value="custom">{{ $t('material.other') }}</option>
 					</o-select>
 				</o-field>
+				<p v-if="unsuitable" class="hint material-warning">
+					{{ $t('material.unsuitable', { machine: machinePreset!.name }) }}
+				</p>
 
 				<o-field :label="$t('material.thickness')">
 					<LengthInput v-model="material.thickness" :unit="unit" :min="0" />
@@ -37,7 +40,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import { machineTypeOf, matchingMaterialPreset, materialPresetsFor } from '@/logic/presets';
+import { machineTypeOf, matchingMachinePreset, matchingMaterialPreset, materialPresetsFor } from '@/logic/presets';
 import { testPieceModel } from '@/logic/testPiece';
 import { modelToSVG, saveFile } from '@/logic/svg';
 import { useProjectStore } from '@/store/project';
@@ -49,8 +52,13 @@ const { t } = useI18n();
 const { machine, unit } = storeToRefs(project);
 const material = project.material;
 
-const presets = computed(() => materialPresetsFor(machineTypeOf(machine.value)));
-const presetId = ref(matchingMaterialPreset(material, 'Millimeter')?.id ?? 'custom');
+/** A machine model limits the materials to those it cuts well */
+const machinePreset = computed(() => matchingMachinePreset(machine.value, 'Millimeter'));
+const presets = computed(() => materialPresetsFor(machineTypeOf(machine.value), machinePreset.value));
+const initial = matchingMaterialPreset(material, 'Millimeter');
+const presetId = ref(initial && presets.value.includes(initial) ? initial.id : 'custom');
+/** The material is of a kind the machine model does not cut well (e.g. acrylic on a diode laser) */
+const unsuitable = computed(() => !!machinePreset.value?.materials && !!material.type && !presets.value.some((p) => p.type === material.type));
 
 function choosePreset(id: string): void {
 	const preset = presets.value.find((p) => p.id === id);
@@ -62,3 +70,10 @@ function downloadTestPiece(): void {
 	saveFile(svg, 'image/svg+xml', `${t('material.testFile')}.svg`);
 }
 </script>
+
+<style lang="scss">
+.material-warning {
+	color: #c00;
+	font-weight: bold;
+}
+</style>
