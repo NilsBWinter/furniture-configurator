@@ -8,7 +8,7 @@
         "@mdi/js": "^7.4.47",
         "@oruga-ui/oruga-next": "0.14.7",
         "@oruga-ui/theme-oruga": "0.10.0",
-        "gridstack": "^3.2.0",
+        "gridstack": "14.1.1",
         "makerjs": "^0.19.2",
         "pinia": "^4.1.1",
         "vue": "^3.5.48",
@@ -697,7 +697,7 @@
 
     "graham_scan": ["graham_scan@1.0.5", "", {}, "sha512-471KIBS1jOrAHpEStAbOjYI5U7MGBSyqy+wIEnvRYaFDNmpUUhbDZWLRsCSh/OnlY0dCg0NaDyN/2XLoypgIfA=="],
 
-    "gridstack": ["gridstack@3.3.0", "", {}, "sha512-xF8EF/CvUYRSaq0KRHA6ROHRuAxObqAVByBLyZfOPWOJBJTbg5GvPUj8HABEBYZWKxQeFkONcZwNflZLhHEi4g=="],
+    "gridstack": ["gridstack@14.1.1", "", {}, "sha512-7oxosr/htheY2QCgONtyMt/lQAS0z/34aQpib7X/VEDTWsINIiJQ/aI7+yVAvoW1GI7BhRBlbo/gXlXhLM/LOg=="],
 
     "has-bigints": ["has-bigints@1.1.0", "", {}, "sha512-R3pbpkcIqv2Pm3dUwgjclDRVmWpTJW2DcMzcIhEXEx1oh/CEMObMm3KLmRJOdvhM7o4uQBnwr8pzRK2sJWIqfg=="],
 
