@@ -1,8 +1,13 @@
+<script setup lang="ts">
+const version = __APP_VERSION__;
+</script>
+
 <template>
   <router-view/>
   <div id="nav">
     <!-- <router-link to="/about">About</router-link> -->
   </div>
+  <footer class="app-footer">v{{ version }}</footer>
 </template>
 
 <style lang="scss">
@@ -109,6 +114,13 @@ option {
 
 .icon {
 	height: 24px;
+}
+
+.app-footer {
+  padding: 0 0 16px;
+  font-size: 0.75rem;
+  color: var(--color-background);
+  opacity: 0.8;
 }
 
 html {
