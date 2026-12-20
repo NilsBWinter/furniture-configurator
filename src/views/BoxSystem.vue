@@ -76,6 +76,21 @@
 						wide shelf a back panel. Compartments with a back panel are shown dark in the grid.
 					</HelpTip>
 
+					<template v-if="activeParts.length > 0">
+						<h3>Parts to cut for this compartment</h3>
+						<div class="layout__parts">
+							<PartPreview
+								v-for="part in activeParts"
+								:key="part.kind"
+								:box="activeBox"
+								:kind="part.kind"
+								:number="compartmentNumbers.get(activeBox.id)"
+								:scale="partScale"
+								:caption="`${partNames[part.kind]} · ${part.quantity}× · ${part.width} × ${part.height}`"
+							/>
+						</div>
+					</template>
+
 					<o-button @click="downloadBoxSVG(activeBox, userBoxes, project.exportSettings)">Download the parts of this compartment</o-button>
 					<o-button @click="deleteBox()">Delete compartment</o-button>
 				</div>
@@ -97,7 +112,8 @@ import { createBox } from '@/logic/box';
 import { type Severity, addConnectors, freeSpot } from '@/logic/layoutChecks';
 import { calculateGrid, resetGrid } from '@/logic/boxGrid';
 import { downloadBoxSVG } from '@/logic/svg';
-import { compartmentLabel, numberCompartments } from '@/logic/shelf';
+import { compartmentLabel, compartmentParts, numberCompartments, partNames } from '@/logic/shelf';
+import PartPreview from '@/components/PartPreview.vue';
 import { useActiveBoxStore } from '@/store/activeBox';
 import { useProjectStore } from '@/store/project';
 import HelpTip from '@/components/HelpTip.vue';
@@ -119,6 +135,12 @@ const { shelf, userBoxes, basicBox } = project;
 const activeBox = computed(() => store.activeBox);
 const compartmentNumbers = computed(() => numberCompartments(userBoxes));
 const invalidBoxes = computed(() => userBoxes.filter((box) => !box.validDimensions));
+
+/** The parts of the selected compartment, drawn at one scale so their sizes compare */
+const activeParts = computed(() =>
+	activeBox.value && project.material.thickness ? compartmentParts(activeBox.value, project.material, project.unit) : [],
+);
+const partScale = computed(() => 180 / Math.max(1, ...activeParts.value.flatMap((p) => [p.width, p.height])));
 
 const severityLabels: Record<Severity, string> = { error: 'Problem', warning: 'Warning', tip: 'Tip' };
 
@@ -181,6 +203,15 @@ function deleteAllBoxes(): void {
 </script>
 
 <style lang="scss">
+.layout__parts {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: flex-end;
+	gap: 8px;
+	margin-bottom: 16px;
+}
+
 .layout__warning {
 	color: #c00;
 	font-weight: bold;

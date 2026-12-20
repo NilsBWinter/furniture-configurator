@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.2.2
+
+### Added
+- Part preview: the selected compartment shows drawings of all its parts at
+  the same scale, with name, quantity and size; the cut list shows the shape
+  of every part. The drawings are the same as in the download, including
+  slots and engraved labels.
+
 ## 2.2.1
 
 ### Added

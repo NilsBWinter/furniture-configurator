@@ -18,6 +18,7 @@
 							<th>Part</th>
 							<th>Cut</th>
 							<th>Size (width × height)</th>
+							<th>Shape</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -30,6 +31,7 @@
 								<td>{{ partNames[part.kind] }}</td>
 								<td>{{ part.quantity }}×</td>
 								<td>{{ part.width }} × {{ part.height }} {{ unitSymbol }}</td>
+								<td><PartPreview :box="compartment.box" :kind="part.kind" :number="compartment.number" :max-size="70" /></td>
 							</tr>
 						</template>
 						<tr v-if="list.connectors" class="cut-list__first">
@@ -37,6 +39,7 @@
 							<td>{{ partNames[list.connectors.kind] }}</td>
 							<td>{{ list.connectors.quantity }}×</td>
 							<td>{{ list.connectors.width }} × {{ list.connectors.height }} {{ unitSymbol }}</td>
+							<td><PartPreview :box="project.userBoxes[0]" :kind="list.connectors.kind" :max-size="70" /></td>
 						</tr>
 					</tbody>
 				</table>
@@ -55,6 +58,7 @@ import { useProjectStore } from '@/store/project';
 import { compartmentLabel, cutList, partNames } from '@/logic/shelf';
 import { downloadBoxesSVG } from '@/logic/svg';
 import { printElement } from '@/logic/print';
+import PartPreview from '@/components/PartPreview.vue';
 
 const project = useProjectStore();
 const material = project.material;
