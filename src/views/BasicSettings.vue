@@ -45,6 +45,15 @@
 					</div>
 				</o-field>
 
+				<o-field label="Part labels:">
+					<o-checkbox v-model="options.engraveLabels" variant="warning">Engrave part names onto the parts</o-checkbox>
+				</o-field>
+				<p class="hint">
+					The names (e.g. <em>C3 SIDE</em>) are drawn in <span class="engrave-color">red</span>, the cuts in black. Set your machine to
+					engrave or score red lines (laser: low power; CNC: V-bit or leave them out). Upright text shows which way is up, or on the
+					top/bottom panels where the front is.
+				</p>
+
 				<h2>Enter the specifications of your Processing</h2>
 
 				<o-field :label="`Longer Side:`" variant="#222">
@@ -135,6 +144,7 @@ export default {
 		const project = useProjectStore();
 		const { machine: machineRef, unit: unitRef } = storeToRefs(project);
 		const materialRef = project.material;
+		const options = project.options;
 
 		// Fills in Testdata to show User possible Inputs
 		function fillTestData(): void {
@@ -150,6 +160,7 @@ export default {
 			machineRef,
 			machines,
 			unitRef,
+			options,
 
 			//Functions
 			fillTestData,

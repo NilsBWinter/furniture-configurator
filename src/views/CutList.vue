@@ -43,9 +43,7 @@
 			</div>
 
 			<o-button @click="print">Print cut list</o-button>
-			<o-button @click="downloadBoxesSVG(project.userBoxes, project.material, project.machine, project.unit)"
-				>Download all parts (ZIP)</o-button
-			>
+			<o-button @click="downloadBoxesSVG(project.userBoxes, project.exportSettings)">Download all parts (ZIP)</o-button>
 		</template>
 	</div>
 </template>

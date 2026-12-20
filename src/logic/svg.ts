@@ -1,11 +1,15 @@
 import { strToU8, zipSync } from 'fflate';
-import makerjs from 'makerjs';
+import makerjs, { type IModel } from 'makerjs';
 import { unitType } from 'makerjs';
 
 import { type Box, type Material, type Machine, type Unit } from './calculator';
+import { boxCoordinates, type Components } from './boxCoordinates';
+import { ENGRAVE_COLOR, ENGRAVE_LAYER, labeledPart, partLabelText } from './labels';
 import {
 	type CompartmentParts,
 	type CutList,
+	type Part,
+	PartKind,
 	compartmentLabel,
 	cutList,
 	cutListText,
@@ -13,7 +17,26 @@ import {
 	partComponents,
 	partFileName,
 } from './shelf';
-import { boxCoordinates, Components } from './boxCoordinates';
+
+/** Everything that decides how the cutting files look */
+export interface ExportSettings {
+	material: Material;
+	machine: Machine;
+	unit: Unit;
+	/** Engrave the part names onto the parts (red lines) */
+	engraveLabels?: boolean;
+}
+
+/**
+ * Renders a model as SVG in the given unit: cut lines black, engraved lines red
+ */
+export function modelToSVG(model: IModel, unit: Unit, svgOptions: makerjs.exporter.ISVGRenderOptions = {}): string {
+	return makerjs.exporter.toSVG(model, {
+		units: unitType[unit],
+		layerOptions: { [ENGRAVE_LAYER]: { stroke: ENGRAVE_COLOR } },
+		...svgOptions,
+	});
+}
 
 /**
  * Function to create a SVG as string of a Component(Side) of a Box
@@ -32,7 +55,18 @@ export function getSVG(
 	unit: Unit = 'Millimeter',
 	svgOptions: makerjs.exporter.ISVGRenderOptions = {},
 ): string {
-	return makerjs.exporter.toSVG(boxCoordinates(box, material, machine, unit)[component], { units: unitType[unit], ...svgOptions });
+	return modelToSVG(boxCoordinates(box, material, machine, unit)[component], unit, svgOptions);
+}
+
+/** The drawing of one part, with its engraved label if wanted */
+export function partModel(box: Box, kind: PartKind, number: number | undefined, settings: ExportSettings): IModel {
+	const model = boxCoordinates(box, settings.material, settings.machine, settings.unit)[partComponents[kind]];
+	return settings.engraveLabels ? labeledPart(model, partLabelText(kind, number), settings.unit) : model;
+}
+
+/** SVG of one part, with its engraved label if wanted */
+export function partSVG(box: Box, kind: PartKind, number: number | undefined, settings: ExportSettings): string {
+	return modelToSVG(partModel(box, kind, number, settings), settings.unit);
 }
 
 /**
@@ -43,19 +77,19 @@ export function compartmentFileName(number: number, box: Box): string {
 }
 
 /** SVG files of one compartment's parts, named with the quantity to cut */
-export function compartmentFiles(compartment: CompartmentParts, material: Material, machine: Machine, unit: Unit): Record<string, string> {
+export function compartmentFiles(compartment: CompartmentParts, settings: ExportSettings): Record<string, string> {
 	const files: Record<string, string> = {};
 	for (const part of compartment.parts) {
-		files[partFileName(part)] = getSVG(compartment.box, material, machine, partComponents[part.kind], unit);
+		files[partFileName(part)] = partSVG(compartment.box, part.kind, compartment.number, settings);
 	}
 	return files;
 }
 
-function connectorFile(list: CutList, material: Material, machine: Machine, unit: Unit, quantity: number): Record<string, string> {
+function connectorFile(list: CutList, settings: ExportSettings, quantity: number): Record<string, string> {
 	const first = list.compartments[0];
 	if (!list.connectors || !first || quantity <= 0) return {};
-	const part = { ...list.connectors, quantity };
-	return { [partFileName(part)]: getSVG(first.box, material, machine, Components.connector, unit) };
+	const part: Part = { ...list.connectors, quantity };
+	return { [partFileName(part)]: partSVG(first.box, PartKind.connector, undefined, settings) };
 }
 
 const encode = (files: Record<string, string>) => Object.fromEntries(Object.entries(files).map(([name, svg]) => [name, strToU8(svg)]));
@@ -64,14 +98,14 @@ const encode = (files: Record<string, string>) => Object.fromEntries(Object.entr
  * ZIP with everything to cut for the shelf: one folder per compartment, the connectors
  * and the cut list
  */
-export function shelfZip(boxes: Box[], material: Material, machine: Machine, unit: Unit): Uint8Array {
-	const list = cutList(boxes, material, unit);
+export function shelfZip(boxes: Box[], settings: ExportSettings): Uint8Array {
+	const list = cutList(boxes, settings.material, settings.unit);
 	const tree: Record<string, Uint8Array | Record<string, Uint8Array>> = {};
 	for (const compartment of list.compartments) {
-		tree[compartmentFileName(compartment.number, compartment.box)] = encode(compartmentFiles(compartment, material, machine, unit));
+		tree[compartmentFileName(compartment.number, compartment.box)] = encode(compartmentFiles(compartment, settings));
 	}
-	Object.assign(tree, encode(connectorFile(list, material, machine, unit, list.connectors?.quantity ?? 0)));
-	tree['cut-list.txt'] = strToU8(cutListText(list, unitType[unit], material.thickness));
+	Object.assign(tree, encode(connectorFile(list, settings, list.connectors?.quantity ?? 0)));
+	tree['cut-list.txt'] = strToU8(cutListText(list, unitType[settings.unit], settings.material.thickness));
 	return zipSync(tree);
 }
 
@@ -79,23 +113,21 @@ export function shelfZip(boxes: Box[], material: Material, machine: Machine, uni
  * ZIP with the parts of one compartment, including the connectors it brings along
  * for its right neighbour(s)
  */
-export function compartmentZip(box: Box, boxes: Box[], material: Material, machine: Machine, unit: Unit): Uint8Array {
-	const list = cutList(boxes, material, unit);
+export function compartmentZip(box: Box, boxes: Box[], settings: ExportSettings): Uint8Array {
+	const list = cutList(boxes, settings.material, settings.unit);
 	const compartment = list.compartments.find((c) => c.box.id === box.id);
 	if (!compartment) return zipSync({});
-	const files = {
-		...compartmentFiles(compartment, material, machine, unit),
-		...connectorFile(list, material, machine, unit, compartment.connectors),
-	};
+	const files = { ...compartmentFiles(compartment, settings), ...connectorFile(list, settings, compartment.connectors) };
 	const single: CutList = {
 		compartments: [compartment],
 		connectors: list.connectors && compartment.connectors > 0 ? { ...list.connectors, quantity: compartment.connectors } : undefined,
 		totalParts: compartment.parts.reduce((sum, p) => sum + p.quantity, 0) + compartment.connectors,
 	};
-	return zipSync({ ...encode(files), 'cut-list.txt': strToU8(cutListText(single, unitType[unit], material.thickness)) });
+	return zipSync({ ...encode(files), 'cut-list.txt': strToU8(cutListText(single, unitType[settings.unit], settings.material.thickness)) });
 }
 
-function saveFile(data: BlobPart, type: string, fileName: string): void {
+/** Lets the browser save the data as a file */
+export function saveFile(data: BlobPart, type: string, fileName: string): void {
 	const url = URL.createObjectURL(new Blob([data], { type }));
 	const a = document.createElement('a');
 	a.href = url;
@@ -109,19 +141,15 @@ function saveFile(data: BlobPart, type: string, fileName: string): void {
 /**
  * Downloads the parts of one compartment as a ZIP file
  */
-export function downloadBoxSVG(box: Box, boxes: Box[], material: Material, machine: Machine, unit: Unit): void {
+export function downloadBoxSVG(box: Box, boxes: Box[], settings: ExportSettings): void {
 	const number = numberCompartments(boxes).get(box.id) ?? 0;
-	saveFile(
-		compartmentZip(box, boxes, material, machine, unit) as Uint8Array<ArrayBuffer>,
-		'application/zip',
-		`${compartmentFileName(number, box)}.zip`,
-	);
+	saveFile(compartmentZip(box, boxes, settings) as Uint8Array<ArrayBuffer>, 'application/zip', `${compartmentFileName(number, box)}.zip`);
 }
 
 /**
  * Downloads the parts of all compartments as one ZIP file
  */
-export function downloadBoxesSVG(boxes: Box[], material: Material, machine: Machine, unit: Unit): void {
+export function downloadBoxesSVG(boxes: Box[], settings: ExportSettings): void {
 	if (boxes.length === 0) return;
-	saveFile(shelfZip(boxes, material, machine, unit) as Uint8Array<ArrayBuffer>, 'application/zip', 'shelf.zip');
+	saveFile(shelfZip(boxes, settings) as Uint8Array<ArrayBuffer>, 'application/zip', 'shelf.zip');
 }

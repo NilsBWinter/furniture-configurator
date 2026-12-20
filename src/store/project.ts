@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia';
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { type Box, type Material, type Machine, type Shelf, type Unit, machines, machineTypes } from '@/logic/calculator';
 import { createBox } from '@/logic/box';
+import type { ExportSettings } from '@/logic/svg';
 
 /**
  * Everything the user enters for one shelf project: settings, shelf and compartments.
@@ -25,5 +26,17 @@ export const useProjectStore = defineStore('project', () => {
 	/** The compartments the user placed in the grid */
 	const userBoxes = reactive<Box[]>([]);
 
-	return { unit, machine, material, shelf, basicBox, userBoxes };
+	/** Options for the cutting files */
+	const options = reactive({
+		engraveLabels: true,
+	});
+
+	const exportSettings = computed<ExportSettings>(() => ({
+		material,
+		machine: machine.value,
+		unit: unit.value,
+		engraveLabels: options.engraveLabels,
+	}));
+
+	return { unit, machine, material, shelf, basicBox, userBoxes, options, exportSettings };
 });

@@ -133,13 +133,13 @@
 					<o-field>
 						<o-checkbox v-model="activeBox.backSide" variant="warning"> Backside </o-checkbox>
 					</o-field>
-					<o-button @click="downloadBoxSVG(activeBox, userBoxes, material, machine, unit)">Download SVGs of compartment</o-button>
+					<o-button @click="downloadBoxSVG(activeBox, userBoxes, project.exportSettings)">Download SVGs of compartment</o-button>
 					<o-button @click="deleteBox()">Delete Box</o-button>
 				</div>
 			</div>
 
 			<!-- <o-button @click="createBoxToArray(userBoxes, shelf, possibleUserBoxDimensions)">Add Box</o-button> -->
-			<o-button @click="downloadBoxesSVG(userBoxes, material, machine, unit)">Download SVGs of all compartments</o-button>
+			<o-button @click="downloadBoxesSVG(userBoxes, project.exportSettings)">Download SVGs of all compartments</o-button>
 		</div>
 		<div v-else>Just click on a Compartment to show its details</div>
 	</div>
@@ -345,6 +345,7 @@ export default {
 			invalidBoxes,
 			unitType,
 			activeBox,
+			project,
 			compartmentNumbers,
 			compartmentLabel,
 			machine,

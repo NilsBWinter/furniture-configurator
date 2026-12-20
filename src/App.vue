@@ -107,6 +107,18 @@ option {
 	opacity: 0.8;
 }
 
+.hint {
+	max-width: 540px;
+	margin: 0 auto 16px;
+	font-size: 0.9em;
+	text-align: left;
+}
+
+.engrave-color {
+	color: #ff0000;
+	font-weight: bold;
+}
+
 .print-only {
 	display: none;
 }
@@ -129,7 +141,19 @@ option {
 		color: black;
 	}
 
-	body.printing .print-only {
+	body.printing .hint {
+		max-width: 540px;
+		margin: 0 auto 16px;
+		font-size: 0.9em;
+		text-align: left;
+	}
+
+	.engrave-color {
+		color: #ff0000;
+		font-weight: bold;
+	}
+
+	.print-only {
 		display: block;
 	}
 

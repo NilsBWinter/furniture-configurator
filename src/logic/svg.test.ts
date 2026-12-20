@@ -3,7 +3,10 @@ import { createTestBox } from './box';
 import { Components } from './boxCoordinates';
 import { type BoxDimensions, type Machine, type Material, type Shelf } from './calculator';
 import { unzipSync, strFromU8 } from 'fflate';
-import { compartmentFileName, compartmentZip, getSVG, shelfZip } from './svg';
+import makerjs from 'makerjs';
+import { compartmentFileName, compartmentZip, getSVG, partModel, partSVG, shelfZip } from './svg';
+import { partLabelText } from './labels';
+import { PartKind } from './shelf';
 
 // Same values as the "Fill with Example Data" buttons in the app
 const shelf: Shelf = { height: 2000, width: 3000, depth: 400 };
@@ -51,6 +54,7 @@ describe('SVG geometry', () => {
 });
 
 describe('SVG downloads', () => {
+	const settings = { material, machine: lasercutter, unit: 'Millimeter' as const };
 	const at = (x: number, y: number, height: number, width: number) => {
 		const b = createTestBox(shelf, dimensions, x, y, height, width);
 		return b;
@@ -58,7 +62,7 @@ describe('SVG downloads', () => {
 
 	it('names the files with the quantity to cut', () => {
 		const single = at(0, 0, 200, 600);
-		const files = unzipSync(compartmentZip(single, [single], material, lasercutter, 'Millimeter'));
+		const files = unzipSync(compartmentZip(single, [single], settings));
 		expect(Object.keys(files).sort()).toEqual(['cut-list.txt', 'side panel (cut 2x).svg', 'top-bottom panel (cut 2x).svg']);
 		expect(strFromU8(files['cut-list.txt'])).toContain('2x   Side panel');
 	});
@@ -69,7 +73,7 @@ describe('SVG downloads', () => {
 		const right = at(2, 0, 200, 600);
 		left.connectorRight = true;
 		right.connectorLeft = true;
-		const files = unzipSync(shelfZip([left, right], material, lasercutter, 'Millimeter'));
+		const files = unzipSync(shelfZip([left, right], settings));
 		const names = Object.keys(files).filter((name) => !name.endsWith('/'));
 		expect(names.sort()).toEqual([
 			'C1 200x600/left side panel (cut 1x).svg',
@@ -86,5 +90,37 @@ describe('SVG downloads', () => {
 
 	it('names compartments by their number and size', () => {
 		expect(compartmentFileName(3, exampleBox())).toBe('C3 200x600');
+	});
+});
+
+describe('engraved labels', () => {
+	const settings = { material, machine: lasercutter, unit: 'Millimeter' as const, engraveLabels: true };
+
+	it('adds the part name as red lines inside the part', () => {
+		const svg = partSVG(exampleBox(), PartKind.side, 3, settings);
+		expect(svg).toContain('#ff0000');
+		const model = partModel(exampleBox(), PartKind.side, 3, settings);
+		const label = makerjs.measure.modelExtents(model.models!.label)!;
+		const part = makerjs.measure.modelExtents(model.models!.part)!;
+		expect(label.low[0]).toBeGreaterThan(part.low[0]);
+		expect(label.high[0]).toBeLessThan(part.high[0]);
+		expect(label.low[1]).toBeGreaterThan(part.low[1]);
+		expect(label.high[1]).toBeLessThan(part.high[1]);
+	});
+
+	it('leaves the label out when switched off', () => {
+		expect(partSVG(exampleBox(), PartKind.side, 3, { ...settings, engraveLabels: false })).not.toContain('#ff0000');
+	});
+
+	it('names the parts with their compartment', () => {
+		expect(partLabelText(PartKind.plate, 3)).toBe('C3 TOP/BOTTOM');
+		expect(partLabelText(PartKind.connector, 3)).toBe('CONNECTOR');
+	});
+
+	it('runs the label upwards on narrow parts', () => {
+		const narrow = createTestBox({ height: 1000, width: 1000, depth: 150 }, { heights: [200], widths: [300], depth: 150 }, 0, 0, 200, 300);
+		const model = partModel(narrow, PartKind.connector, undefined, settings);
+		const label = makerjs.measure.modelExtents(model.models!.label)!;
+		expect(label.high[1] - label.low[1]).toBeGreaterThan(label.high[0] - label.low[0]);
 	});
 });

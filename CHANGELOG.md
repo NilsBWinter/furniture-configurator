@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.1.1
+
+### Added
+- Every part has its name engraved on it, e.g. `C3 SIDE` or `C2 TOP/BOTTOM`,
+  so the parts can be told apart after cutting. The text is drawn as single
+  red lines (a built-in stroke font) on its own `engrave` layer: set the
+  machine to engrave or score red lines. Upright text on side and back panels
+  shows which way is up. It can be switched off in the basic settings.
+
 ## 2.1.0
 
 ### Added
