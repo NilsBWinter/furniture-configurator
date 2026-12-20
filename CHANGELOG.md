@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.4.1
+
+### Added
+- The 3D view shows the joints: every part is drawn from the same outline as
+  its cut file (at nominal size, without kerf), with its tabs, slots, the
+  finger joints between stacked compartments, the T-notches and the
+  connectors lying in them.
+- A test lays all parts of the example shelves into place and checks that no
+  two parts take up the same space, so every tab fits its slot.
+
+### Fixed
+- The 3D view sometimes opened zoomed in too far.
+
 ## 2.4.0
 
 ### Added
