@@ -5,8 +5,9 @@
     "": {
       "name": "shelf-configurator",
       "dependencies": {
-        "@mdi/js": "^5.9.55",
-        "@oruga-ui/oruga-next": "0.4.8",
+        "@mdi/js": "^7.4.47",
+        "@oruga-ui/oruga-next": "0.14.7",
+        "@oruga-ui/theme-oruga": "0.10.0",
         "gridstack": "^3.2.0",
         "makerjs": "^0.19.2",
         "pinia": "^4.1.1",
@@ -32,9 +33,6 @@
         "vue-tsc": "^3.4.3",
       },
     },
-  },
-  "patchedDependencies": {
-    "@oruga-ui/oruga-next@0.4.8": "patches/@oruga-ui%2Foruga-next@0.4.8.patch",
   },
   "packages": {
     "@babel/code-frame": ["@babel/code-frame@7.29.20", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.20", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA=="],
@@ -273,7 +271,7 @@
 
     "@keyv/serialize": ["@keyv/serialize@1.1.1", "", {}, "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA=="],
 
-    "@mdi/js": ["@mdi/js@5.9.55", "", {}, "sha512-BbeHMgeK2/vjdJIRnx12wvQ6s8xAYfvMmEAVsUx9b+7GiQGQ9Za8jpwp17dMKr9CgKRvemlAM4S7S3QOtEbp4A=="],
+    "@mdi/js": ["@mdi/js@7.4.47", "", {}, "sha512-KPnNOtm5i2pMabqZxpUz7iQf+mfrYZyKCZ8QNz85czgEt7cuHcGorWfdzUMWYA0SD+a6Hn4FmJ+YhzzzjkTZrQ=="],
 
     "@nodelib/fs.scandir": ["@nodelib/fs.scandir@2.1.5", "", { "dependencies": { "@nodelib/fs.stat": "2.0.5", "run-parallel": "^1.1.9" } }, "sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g=="],
 
@@ -281,7 +279,9 @@
 
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
 
-    "@oruga-ui/oruga-next": ["@oruga-ui/oruga-next@0.4.8", "", { "peerDependencies": { "vue": "^3.0.0" } }, "sha512-gIN26oHacUcJTeNfQEmgnDWSa0EKOAzGfBqLslFnHpTIHvow/NIiO5raI7N6SqNOvw0q+BU5PKw7AYC2ecAQRw=="],
+    "@oruga-ui/oruga-next": ["@oruga-ui/oruga-next@0.14.7", "", { "dependencies": { "vue-component-type-helpers": "^3.3.13" }, "peerDependencies": { "vue": "^3.0.0" } }, "sha512-CfRvpTuBIbbzsaWBF6qkTm2Sugt/X5MnvODjNWhxZFuKlhmxSXf0H+09RjBhe4tAn9egU5265BdzgHt3m6E0Lg=="],
+
+    "@oruga-ui/theme-oruga": ["@oruga-ui/theme-oruga@0.10.0", "", { "peerDependencies": { "@oruga-ui/oruga-next": "^0.14.0" } }, "sha512-E+4f/aohXt9y/xL5wAgLkC5g/IzfHoEuT9JXnajJZeB1FqE6CGYeaxto1wMX40pi9WBLZ0l6y7M4Eg5KcXSHug=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 
@@ -1088,6 +1088,8 @@
     "vscode-uri": ["vscode-uri@3.2.0", "", {}, "sha512-m2gXo3bn0G1kT9InzMf07fTbqMbGtyckj3bH5ktLO+1Ssv+yiATZ4dhwaQv9UZWxJh6E9IFGnQyjgWVDWVBDrg=="],
 
     "vue": ["vue@3.5.48", "", { "dependencies": { "@vue/compiler-dom": "3.5.48", "@vue/compiler-sfc": "3.5.48", "@vue/runtime-dom": "3.5.48", "@vue/server-renderer": "3.5.48", "@vue/shared": "3.5.48" }, "peerDependencies": { "typescript": "*" }, "optionalPeers": ["typescript"] }, "sha512-gKZNTRN5XnjUZsCxzP8FmJPh2CjeyQhigwnmCFugna0DrXhPFm6MQJvq2VBaE5sFcargITTOkpExdhUXzn6SOQ=="],
+
+    "vue-component-type-helpers": ["vue-component-type-helpers@3.4.3", "", {}, "sha512-TBhm70HDTWAZTKZbVbpckGA1toMRHzKQVSpqMmHGzCwhpRDlU8CBNwOeVlzW/6kPeAockfru2c3juh3l/k8XMQ=="],
 
     "vue-eslint-parser": ["vue-eslint-parser@10.5.1", "", { "dependencies": { "debug": "^4.4.0", "eslint-scope": "^8.2.0 || ^9.0.0", "eslint-visitor-keys": "^4.2.0 || ^5.0.0", "espree": "^10.3.0 || ^11.0.0", "esquery": "^1.6.0", "semver": "^7.6.3" }, "peerDependencies": { "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0" } }, "sha512-+6J6+BESWcaJTaYFT5lT8a+PGlhGxlAqWflxz2pkitiZqH6gPd+WmpSjM2gRe86r/EZ841yxOjHbdtvO7exRlw=="],
 

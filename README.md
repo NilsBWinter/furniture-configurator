@@ -8,10 +8,6 @@ the build tools also need Node.js 20.19 or newer (see `.nvmrc`).
 bun install
 ```
 
-`bun install` also applies the patches in [`patches/`](patches/), listed under
-`patchedDependencies` in `package.json`. Currently that is a Vue 3.5 compatibility fix
-for `@oruga-ui/oruga-next@0.4.8`, which can be removed once Oruga is upgraded.
-
 ### Start the dev server with hot reload
 ```
 bun run dev

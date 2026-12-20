@@ -418,10 +418,4 @@ export default {
 		}
 	}
 }
-
-.basicBoxSelect {
-	.o-control-select {
-		right: 0;
-	}
-}
 </style>
