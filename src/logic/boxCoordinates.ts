@@ -1,5 +1,6 @@
-import makerjs, { type IModel, type IModelMap, type IPathLine, type IPathMap } from 'makerjs';
-import { type Box, type Material, Connector, type Machine, machines } from './calculator';
+import makerjs, { type IModel, type IModelMap, type IPathLine, type IPathMap, unitType } from 'makerjs';
+import { type Box, type Material, Connector, type Machine, type Unit, effectiveKerf, usesDogbones } from './calculator';
+import { compensateKerf } from './kerf';
 
 /**
  * Enum for the different Coordinate Components of a Box
@@ -21,31 +22,32 @@ export type Coordinates = {
 /**
  * Function to create the Coordinates of a box for rendering & export
  *
+ * All parts are drawn at their nominal size first. For machines that need it
+ * (lasercutter), the outlines are then compensated for the kerf, see compensateKerf().
+ *
  * @param box Box for the Coordinates
  * @param material Material of the Box
+ * @param machine Machine the parts are cut with
+ * @param unit Unit of all dimensions (box, material, machine)
  */
-export function boxCoordinates(box: Box, material: Material, machine: Machine): Coordinates {
+export function boxCoordinates(box: Box, material: Material, machine: Machine, unit: Unit = 'Millimeter'): Coordinates {
 	const dogboneRadius = machine.dogboneRadius ? machine.dogboneRadius : 0;
 
-	let boxHeight = box.height;
-	let boxWidth = box.width;
-	let boxDepth = box.depth;
+	const boxHeight = box.height;
+	const boxWidth = box.width;
+	const boxDepth = box.depth;
 
-	// if the machine has a kerf adjust box dimensions
-	if (machine.kerf && machine.kerf > 0) {
-		boxHeight = box.height + machine.kerf / 2;
-		boxWidth = box.width + machine.kerf / 2;
-		boxDepth = box.depth + machine.kerf / 2;
-	}
+	// The fixed sizes below are defined in millimeters; convert them to the unit in use
+	const mm = makerjs.units.conversionScale(unitType.Millimeter, unitType[unit]);
 
 	const materialThickness = material.thickness ? material.thickness : 0;
-	const boxTenonSize = 10;
+	const boxTenonSize = 10 * mm;
 	const boxPositiveTenons = 2;
 	const boxNegativeTenons = boxPositiveTenons + 1;
 	const boxTenonsSum = boxPositiveTenons + boxNegativeTenons;
 
-	const slotOffSetEdgeX = 20;
-	const slotOffSetEdgeY = 10 + boxTenonSize;
+	const slotOffSetEdgeX = 20 * mm;
+	const slotOffSetEdgeY = 10 * mm + boxTenonSize;
 	const slotHeight = materialThickness;
 	const slotWidth = boxDepth / boxTenonsSum;
 
@@ -71,7 +73,7 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 			const points2 = [(boxDepth / boxTenonsSum) * (i + 1), i % 2 !== 0 ? boxTenonSize : 0];
 			if (typeof bottomLine.paths === 'undefined') bottomLine.paths = {};
 			bottomLine.paths[i] = new makerjs.paths.Line(points1, points2);
-			if (i + 1 <= boxTenonsSum) {
+			if (i + 1 < boxTenonsSum) {
 				const points3 = [(boxDepth / boxTenonsSum) * (i + 1), (i + 1) % 2 !== 0 ? boxTenonSize : 0];
 				bottomLine.paths[`${i}.${i}`] = new makerjs.paths.Line(points2, points3);
 			}
@@ -89,10 +91,10 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 		}
 
 		// if machine is from type CNC (future: if a machine needs dogbones)
-		if (machine.name === machines.CNC.name) {
+		if (usesDogbones(machine)) {
 			const bottomLineDogbone: IModel = {};
 			const topLineDogbone: IModel = {};
-			for (let i = 0; i < boxTenonsSum; i++) {
+			for (let i = 0; i < boxTenonsSum - 1; i++) {
 				if (typeof bottomLineDogbone.paths === 'undefined') bottomLineDogbone.paths = {};
 				if (typeof topLineDogbone.paths === 'undefined') topLineDogbone.paths = {};
 				if (typeof bottomLine.paths === 'undefined') throw new Error('No path for bottomLine.paths');
@@ -148,7 +150,7 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 			let topMid: IModel;
 
 			// if machine is from type CNC (future: if a machine needs dogbones)
-			if (machine.name === machines.CNC.name) {
+			if (usesDogbones(machine)) {
 				bottomLeft = new makerjs.models.Dogbone(width, height, dogboneRadius);
 				bottomRight = new makerjs.models.Dogbone(width, height, dogboneRadius);
 				bottomMid = new makerjs.models.Dogbone(width, height, dogboneRadius);
@@ -210,7 +212,7 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 			let bottom: IModel;
 
 			// if machine is from type CNC (future: if a machine needs dogbones)
-			if (machine.name === machines.CNC.name) {
+			if (usesDogbones(machine)) {
 				top = new makerjs.models.Dogbone(backSlotWidth, backSlotHeight, dogboneRadius);
 				bottom = new makerjs.models.Dogbone(backSlotWidth, backSlotHeight, dogboneRadius);
 			} else {
@@ -299,7 +301,7 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 		};
 
 		// if machine is from type CNC (future: if a machine needs dogbones)
-		if (machine.name === machines.CNC.name) {
+		if (usesDogbones(machine)) {
 			const connectorDogBones: IPathMap = {
 				dogboneRight1: makerjs.path.dogbone(connectorPaths.right2 as IPathLine, connectorPaths.right3 as IPathLine, dogboneRadius),
 				dogboneRight2: makerjs.path.dogbone(connectorPaths.right3 as IPathLine, connectorPaths.right4 as IPathLine, dogboneRadius),
@@ -380,7 +382,7 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 		};
 
 		// if machine is from type CNC (future: if a machine needs dogbones)
-		if (machine.name === machines.CNC.name) {
+		if (usesDogbones(machine)) {
 			const leftLineDogBones: IPathMap = {
 				dogboneLeft1: makerjs.path.dogbone(leftLine.left1 as IPathLine, leftLine.left2 as IPathLine, dogboneRadius),
 				dogboneLeft2: makerjs.path.dogbone(leftLine.left4 as IPathLine, leftLine.left5 as IPathLine, dogboneRadius),
@@ -401,69 +403,68 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 
 		let connectorSlotLeft: IPathMap = {
 			leftC1: new makerjs.paths.Line(
-				[tenonLength, box.depth / 2 - connectorTenonWidth / 4],
-				[tenonLength + connectorTenonLength / 2, box.depth / 2 - connectorTenonWidth / 4],
+				[tenonLength, boxDepth / 2 - connectorTenonWidth / 4],
+				[tenonLength + connectorTenonLength / 2, boxDepth / 2 - connectorTenonWidth / 4],
 			),
 			leftC2: new makerjs.paths.Line(
-				[tenonLength + connectorTenonLength / 2, box.depth / 2 - connectorTenonWidth / 4],
-				[tenonLength + connectorTenonLength / 2, box.depth / 2 - connectorTenonWidth / 2],
+				[tenonLength + connectorTenonLength / 2, boxDepth / 2 - connectorTenonWidth / 4],
+				[tenonLength + connectorTenonLength / 2, boxDepth / 2 - connectorTenonWidth / 2],
 			),
 			leftC3: new makerjs.paths.Line(
-				[tenonLength + connectorTenonLength / 2, box.depth / 2 - connectorTenonWidth / 2],
-				[tenonLength + connectorTenonLength + connectorTenonLength / 2, box.depth / 2 - connectorTenonWidth / 2],
+				[tenonLength + connectorTenonLength / 2, boxDepth / 2 - connectorTenonWidth / 2],
+				[tenonLength + connectorTenonLength + connectorTenonLength / 2, boxDepth / 2 - connectorTenonWidth / 2],
 			),
 			leftC4: new makerjs.paths.Line(
-				[tenonLength + connectorTenonLength + connectorTenonLength / 2, box.depth / 2 - connectorTenonWidth / 2],
-				[tenonLength + connectorTenonLength + connectorTenonLength / 2, box.depth / 2 + connectorTenonWidth / 2],
+				[tenonLength + connectorTenonLength + connectorTenonLength / 2, boxDepth / 2 - connectorTenonWidth / 2],
+				[tenonLength + connectorTenonLength + connectorTenonLength / 2, boxDepth / 2 + connectorTenonWidth / 2],
 			),
 			leftC5: new makerjs.paths.Line(
-				[tenonLength + connectorTenonLength + connectorTenonLength / 2, box.depth / 2 + connectorTenonWidth / 2],
-				[tenonLength + connectorTenonLength / 2, box.depth / 2 + connectorTenonWidth / 2],
+				[tenonLength + connectorTenonLength + connectorTenonLength / 2, boxDepth / 2 + connectorTenonWidth / 2],
+				[tenonLength + connectorTenonLength / 2, boxDepth / 2 + connectorTenonWidth / 2],
 			),
 			leftC6: new makerjs.paths.Line(
-				[tenonLength + connectorTenonLength / 2, box.depth / 2 + connectorTenonWidth / 2],
-				[tenonLength + connectorTenonLength / 2, box.depth / 2 + connectorTenonWidth / 4],
+				[tenonLength + connectorTenonLength / 2, boxDepth / 2 + connectorTenonWidth / 2],
+				[tenonLength + connectorTenonLength / 2, boxDepth / 2 + connectorTenonWidth / 4],
 			),
 			leftC7: new makerjs.paths.Line(
-				[tenonLength + connectorTenonLength / 2, box.depth / 2 + connectorTenonWidth / 4],
-				[tenonLength, box.depth / 2 + connectorTenonWidth / 4],
+				[tenonLength + connectorTenonLength / 2, boxDepth / 2 + connectorTenonWidth / 4],
+				[tenonLength, boxDepth / 2 + connectorTenonWidth / 4],
 			),
 		};
 
-		// needed correction of 1 on x-Axis needs recheck or test in real life
 		let connectorSlotRight: IPathMap = {
 			rightC1: new makerjs.paths.Line(
-				[1 + box.width - tenonLength, box.depth / 2 - connectorTenonWidth / 4],
-				[1 + box.width - tenonLength - connectorTenonLength / 2, box.depth / 2 - connectorTenonWidth / 4],
+				[boxWidth - tenonLength, boxDepth / 2 - connectorTenonWidth / 4],
+				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 - connectorTenonWidth / 4],
 			),
 			rightC3: new makerjs.paths.Line(
-				[1 + box.width - tenonLength - connectorTenonLength / 2, box.depth / 2 - connectorTenonWidth / 4],
-				[1 + box.width - tenonLength - connectorTenonLength / 2, box.depth / 2 - connectorTenonWidth / 2],
+				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 - connectorTenonWidth / 4],
+				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 - connectorTenonWidth / 2],
 			),
 			rightC4: new makerjs.paths.Line(
-				[1 + box.width - tenonLength - connectorTenonLength / 2, box.depth / 2 - connectorTenonWidth / 2],
-				[1 + box.width - tenonLength - connectorTenonLength - connectorTenonLength / 2, box.depth / 2 - connectorTenonWidth / 2],
+				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 - connectorTenonWidth / 2],
+				[boxWidth - tenonLength - connectorTenonLength - connectorTenonLength / 2, boxDepth / 2 - connectorTenonWidth / 2],
 			),
 			rightC5: new makerjs.paths.Line(
-				[1 + box.width - tenonLength - connectorTenonLength - connectorTenonLength / 2, box.depth / 2 - connectorTenonWidth / 2],
-				[1 + box.width - tenonLength - connectorTenonLength - connectorTenonLength / 2, box.depth / 2 + connectorTenonWidth / 2],
+				[boxWidth - tenonLength - connectorTenonLength - connectorTenonLength / 2, boxDepth / 2 - connectorTenonWidth / 2],
+				[boxWidth - tenonLength - connectorTenonLength - connectorTenonLength / 2, boxDepth / 2 + connectorTenonWidth / 2],
 			),
 			rightC6: new makerjs.paths.Line(
-				[1 + box.width - tenonLength - connectorTenonLength - connectorTenonLength / 2, box.depth / 2 + connectorTenonWidth / 2],
-				[1 + box.width - tenonLength - connectorTenonLength / 2, box.depth / 2 + connectorTenonWidth / 2],
+				[boxWidth - tenonLength - connectorTenonLength - connectorTenonLength / 2, boxDepth / 2 + connectorTenonWidth / 2],
+				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 + connectorTenonWidth / 2],
 			),
 			rightC7: new makerjs.paths.Line(
-				[1 + box.width - tenonLength - connectorTenonLength / 2, box.depth / 2 + connectorTenonWidth / 2],
-				[1 + box.width - tenonLength - connectorTenonLength / 2, box.depth / 2 + connectorTenonWidth / 4],
+				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 + connectorTenonWidth / 2],
+				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 + connectorTenonWidth / 4],
 			),
 			rightC8: new makerjs.paths.Line(
-				[1 + box.width - tenonLength - connectorTenonLength / 2, box.depth / 2 + connectorTenonWidth / 4],
-				[1 + box.width - tenonLength, box.depth / 2 + connectorTenonWidth / 4],
+				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 + connectorTenonWidth / 4],
+				[boxWidth - tenonLength, boxDepth / 2 + connectorTenonWidth / 4],
 			),
 		};
 
 		// if machine is from type CNC (future: if a machine needs dogbones)
-		if (machine.name === machines.CNC.name) {
+		if (usesDogbones(machine)) {
 			const leftConnectorDogBones: IPathMap = {
 				dogboneLeftC1: makerjs.path.dogbone(connectorSlotLeft.leftC2 as IPathLine, connectorSlotLeft.leftC3 as IPathLine, dogboneRadius),
 				dogboneLeftC2: makerjs.path.dogbone(connectorSlotLeft.leftC3 as IPathLine, connectorSlotLeft.leftC4 as IPathLine, dogboneRadius),
@@ -486,7 +487,7 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 		let slotBack: IModel;
 
 		// if machine is from type CNC (future: if a machine needs dogbones)
-		if (machine.name === machines.CNC.name) {
+		if (usesDogbones(machine)) {
 			slotBack = new makerjs.models.Dogbone(backSlotWidth, backSlotHeight, dogboneRadius);
 		} else {
 			// normal Rectangles e.g for lasercutting
@@ -496,8 +497,27 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 		slotBack.origin = [boxWidth / 2 - backSlotWidth / 2, boxDepth - offSetEdgeY - backSlotHeight];
 
 		// if ([Connector.LEFT, Connector.BOTH].includes(connector)) slotLeftLine = slotLeft;
-		if ([Connector.LEFT, Connector.BOTH].includes(connector)) leftLine = { ...leftLine, ...connectorSlotLeft };
-		if ([Connector.RIGHT, Connector.BOTH].includes(connector)) rightLine = { ...rightLine, ...connectorSlotRight };
+		// The connector notch sits in the middle of the edge between the two tenons:
+		// split that edge so the notch becomes part of one closed outline. The
+		// edge's own end points are kept (dogbones shorten the lines they join).
+		if ([Connector.LEFT, Connector.BOTH].includes(connector)) {
+			const { left5: edge, ...rest } = leftLine as Record<string, IPathLine>;
+			leftLine = {
+				...rest,
+				left5a: new makerjs.paths.Line(edge.origin, [tenonLength, boxDepth / 2 - connectorTenonWidth / 4]),
+				left5b: new makerjs.paths.Line([tenonLength, boxDepth / 2 + connectorTenonWidth / 4], edge.end),
+				...connectorSlotLeft,
+			};
+		}
+		if ([Connector.RIGHT, Connector.BOTH].includes(connector)) {
+			const { right5: edge, ...rest } = rightLine as Record<string, IPathLine>;
+			rightLine = {
+				...rest,
+				right5a: new makerjs.paths.Line(edge.origin, [boxWidth - tenonLength, boxDepth / 2 - connectorTenonWidth / 4]),
+				right5b: new makerjs.paths.Line([boxWidth - tenonLength, boxDepth / 2 + connectorTenonWidth / 4], edge.end),
+				...connectorSlotRight,
+			};
+		}
 
 		let backSlotLine: IModel = {};
 
@@ -593,7 +613,7 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 		boxBack.paths = { ...boxBack.paths, ...left, ...right, ...top, ...bottom };
 
 		// if machine is from type CNC (future: if a machine needs dogbones)
-		if (machine.name === machines.CNC.name) {
+		if (usesDogbones(machine)) {
 			const dogBonesLeft: IPathMap = {
 				dogboneLeft1: makerjs.path.dogbone(left.left1 as IPathLine, left.left2 as IPathLine, dogboneRadius),
 				dogboneLeft2: makerjs.path.dogbone(left.left4 as IPathLine, left.left5 as IPathLine, dogboneRadius),
@@ -624,11 +644,13 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 		return boxBack;
 	}
 
+	const kerf = effectiveKerf(machine);
+
 	return {
-		leftSide: boxSide(box.connector, 'LEFT'),
-		rightSide: boxSide(box.connector, 'RIGHT'),
-		connector: connector(connectorTenonWidth, connectorTenonLength),
-		groundSide: boxGround(box, material, slotWidth, slotOffSetEdgeX, connectorTenonWidth, connectorTenonLength),
-		backSide: backSide(backTenonWidth, backTenonLength, backTenonOffSetEdgeY),
+		leftSide: compensateKerf(boxSide(box.connector, 'LEFT'), kerf),
+		rightSide: compensateKerf(boxSide(box.connector, 'RIGHT'), kerf),
+		connector: compensateKerf(connector(connectorTenonWidth, connectorTenonLength), kerf),
+		groundSide: compensateKerf(boxGround(box, material, slotWidth, slotOffSetEdgeX, connectorTenonWidth, connectorTenonLength), kerf),
+		backSide: compensateKerf(backSide(backTenonWidth, backTenonLength, backTenonOffSetEdgeY), kerf),
 	};
 }

@@ -18,6 +18,7 @@ export interface DownloadSVG {
  * @param box Box of the Component(Side)
  * @param material material that will be used to process
  * @param component component(Side) that should be given back as an SVG as a String
+ * @param unit unit of all dimensions, also used as the SVG's unit
  * @param svgOptions Optional render Options of the SVG see maker.js Docu
  */
 export function getSVG(
@@ -25,9 +26,10 @@ export function getSVG(
 	material: Material,
 	machine: Machine,
 	component: Components,
-	svgOptions?: makerjs.exporter.ISVGRenderOptions,
+	unit: Unit = 'Millimeter',
+	svgOptions: makerjs.exporter.ISVGRenderOptions = {},
 ): string {
-	return makerjs.exporter.toSVG(boxCoordinates(box, material, machine)[component], svgOptions);
+	return makerjs.exporter.toSVG(boxCoordinates(box, material, machine, unit)[component], { units: unitType[unit], ...svgOptions });
 }
 
 /**
@@ -52,17 +54,17 @@ export function downloadBoxSVG(box: Box, material: Material, machine: Machine, u
 		units: unitType[unit],
 	};
 	const downloadSVGs: DownloadSVG = {
-		left: getSVG(box, material, machine, Components.leftSide, svgOptions),
+		left: getSVG(box, material, machine, Components.leftSide, unit, svgOptions),
 		right: '',
-		ground: getSVG(box, material, machine, Components.groundSide, svgOptionsGround),
+		ground: getSVG(box, material, machine, Components.groundSide, unit, svgOptionsGround),
 		back: '',
 		connector: '',
 	};
 
 	if (box.connector === Connector.RIGHT || box.connector === Connector.BOTH)
-		downloadSVGs.right = getSVG(box, material, machine, Components.rightSide, svgOptions);
-	if (box.connector !== Connector.NONE) downloadSVGs.connector = getSVG(box, material, machine, Components.connector, svgOptionsConnector);
-	if (box.backSide) downloadSVGs.back = getSVG(box, material, machine, Components.backSide, svgOptions);
+		downloadSVGs.right = getSVG(box, material, machine, Components.rightSide, unit, svgOptions);
+	if (box.connector !== Connector.NONE) downloadSVGs.connector = getSVG(box, material, machine, Components.connector, unit, svgOptionsConnector);
+	if (box.backSide) downloadSVGs.back = getSVG(box, material, machine, Components.backSide, unit, svgOptions);
 
 	(Object.keys(downloadSVGs) as Array<keyof typeof downloadSVGs>).forEach((key) => {
 		const element: string = downloadSVGs[key];

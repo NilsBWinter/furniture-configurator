@@ -46,6 +46,23 @@ export const machines: MachineTypeDefinition = {
 };
 
 /**
+ * Whether the machine cuts with a round tool (CNC mill) and therefore needs
+ * dogbones in inside corners so that tenons fit into slots
+ */
+export function usesDogbones(machine: Machine): boolean {
+	return machine.name === machines[machineTypes.CNC].name;
+}
+
+/**
+ * Kerf the generated parts are compensated for. Only applies to machines
+ * without dogbones (lasercutter); for a CNC mill the tool radius is handled
+ * by the dogbones and the CAM software's tool compensation.
+ */
+export function effectiveKerf(machine: Machine): number {
+	return usesDogbones(machine) ? 0 : (machine.kerf ?? 0);
+}
+
+/**
  * Interface for the Material to be processed
  */
 export interface Material {

@@ -40,11 +40,11 @@ function exampleBox() {
 describe('SVG geometry', () => {
 	for (const component of Object.values(Components)) {
 		it(`lasercutter: ${component}`, () => {
-			expect(getSVG(exampleBox(), material, lasercutter, component, { units: 'mm' })).toMatchSnapshot();
+			expect(getSVG(exampleBox(), material, lasercutter, component)).toMatchSnapshot();
 		});
 	}
 
 	it('CNC: left side with dogbones', () => {
-		expect(getSVG(exampleBox(), material, cnc, Components.leftSide, { units: 'mm' })).toMatchSnapshot();
+		expect(getSVG(exampleBox(), material, cnc, Components.leftSide)).toMatchSnapshot();
 	});
 });
