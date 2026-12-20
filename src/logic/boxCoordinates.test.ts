@@ -231,3 +231,32 @@ describe('parts fit together', () => {
 		);
 	});
 });
+
+describe('joint play', () => {
+	const play = 0.3;
+	const nominal = boxCoordinates(box(), material, laser(0));
+	const loose = boxCoordinates(box(), material, { ...laser(0), jointPlay: play });
+	const sizes = (model: IModel) => measure(model).holes.map((h) => [h.width, h.height]);
+
+	it('enlarges every slot by the play, around the same centre', () => {
+		for (const component of [Components.leftSide, Components.groundSide]) {
+			const before = measure(nominal[component]).holes;
+			const after = measure(loose[component]).holes;
+			expect(after).toHaveLength(before.length);
+			after.forEach((hole, i) => {
+				expect(hole.width).toBeCloseTo(before[i].width + play);
+				expect(hole.height).toBeCloseTo(before[i].height + play);
+				expect(hole.x + hole.width / 2).toBeCloseTo(before[i].x + before[i].width / 2);
+				expect(hole.y + hole.height / 2).toBeCloseTo(before[i].y + before[i].height / 2);
+			});
+		}
+		expect(sizes(loose.leftSide)).not.toEqual(sizes(nominal.leftSide));
+	});
+
+	it('widens the connector notches but keeps the outlines and tabs', () => {
+		expect(notchOpening(loose.groundSide, 20)).toBeCloseTo(notchOpening(nominal.groundSide, 20) + play);
+		for (const component of Object.values(Components)) {
+			expect(measure(loose[component]).outline).toEqual(measure(nominal[component]).outline);
+		}
+	});
+});

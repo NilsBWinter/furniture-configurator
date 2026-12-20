@@ -94,7 +94,7 @@ export function stepText(step: GuideStep): string {
 		case 'sort':
 			return 'Sort the parts into piles by the compartment number engraved on them (C1, C2, …). The connectors are the same for all compartments.';
 		case 'testFit':
-			return 'Push a tab of a top/bottom panel into a slot of a side panel. It should go in by hand or with light taps and hold without glue. If it is too tight or too loose, adjust the kerf and cut again.';
+			return 'Push a tab of a top/bottom panel into a slot of a side panel. It should go in by hand or with light taps and hold without glue. If it is too tight or too loose, cut the test piece from the basic settings and set the joint play.';
 		case 'backToPlate':
 			return 'Push the bottom tab of the BACK panel into the slot of a TOP/BOTTOM panel, near its back edge. The engraved text on the back panel is upright.';
 		case 'secondPlate':

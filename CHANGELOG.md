@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.1.3
+
+### Added
+- Test piece: a small strip with seven slots and a loose tab to cut before the
+  shelf. Each slot has its joint play (-0.2 to +0.4 mm) engraved below it;
+  the tab is pushed into the slots to find the best fit. Both parts are kerf
+  compensated like the shelf parts.
+- Joint play setting: enlarges (or with a negative value shrinks) every slot
+  and the connector notches by that amount, so the joints can be made tighter
+  or looser without changing the parts. Default 0, i.e. as before.
+
 ## 2.1.2
 
 ### Added

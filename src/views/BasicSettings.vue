@@ -91,6 +91,26 @@
 			</div>
 		</div>
 
+		<div class="container--atom">
+			<div class="container--atom__inner">
+				<h2>Test the fit before cutting the shelf</h2>
+				<p class="hint">
+					Every material and machine is a bit different. Cut this small test piece first: a strip with slots and a loose tab. Push the tab
+					into the slots. It should go in by hand or with light taps and hold firmly. Enter the number under the slot that fits best as the
+					joint play. If no slot fits, change the kerf and cut the test piece again.
+				</p>
+				<o-button :disabled="!materialRef.thickness" @click="downloadTestPiece">Download test piece (SVG)</o-button>
+
+				<o-field :label="`Joint play:`">
+					<o-input type="number" step="any" v-model.number="machineRef.jointPlay" placeholder="0" />
+					<div class="afterSelectText">
+						{{ unitType[unitRef] }}
+					</div>
+				</o-field>
+				<p class="hint">More makes the joints looser, less (or negative) makes them tighter. It only changes the slots, not the parts.</p>
+			</div>
+		</div>
+
 		<!-- <div> Future Code
             <h2>Select the type of your shelf</h2>
 
@@ -115,6 +135,8 @@ import { storeToRefs } from 'pinia';
 
 import { machines } from '@/logic/calculator';
 import { useProjectStore } from '@/store/project';
+import { testPieceModel } from '@/logic/testPiece';
+import { modelToSVG, saveFile } from '@/logic/svg';
 
 import { unitType } from 'makerjs';
 
@@ -154,6 +176,11 @@ export default {
 			materialRef.thickness = testMaterial.thickness;
 		}
 
+		function downloadTestPiece(): void {
+			const svg = modelToSVG(testPieceModel(materialRef, machineRef.value, unitRef.value), unitRef.value);
+			saveFile(svg, 'image/svg+xml', 'test piece.svg');
+		}
+
 		return {
 			materialRef,
 			unitType,
@@ -164,6 +191,7 @@ export default {
 
 			//Functions
 			fillTestData,
+			downloadTestPiece,
 		};
 	},
 };

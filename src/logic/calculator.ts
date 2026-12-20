@@ -21,6 +21,11 @@ export interface Machine {
 	processingArea: ProcessingArea;
 	kerf?: number;
 	dogboneRadius?: number;
+	/**
+	 * Extra room in every slot and notch (in the unit in use): positive makes the joints
+	 * looser, negative tighter. Found with the test piece, see testPiece.ts.
+	 */
+	jointPlay?: number;
 }
 
 /**
