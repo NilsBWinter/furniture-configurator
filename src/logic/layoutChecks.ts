@@ -69,14 +69,16 @@ export function checkLayout(boxes: readonly Box[], context: LayoutContext): Layo
 	const mm = makerjs.units.conversionScale(unitType.Millimeter, unitType[context.unit]);
 
 	for (const box of boxes) {
-		// Standing: on the floor or on compartments, with its side panels on side panels below
+		// Standing: on the floor or on compartments. Compartments stand panel on panel, so a side
+		// panel only needs a compartment below it, not a side panel; it must not stick out past them.
 		if (box.y + box.h !== floor) {
 			const below = compartmentsBelow(box, boxes);
 			if (below.length === 0) {
 				add('floating', 'error', [box], translate('issues.floating', { c: label(box) }));
 			} else {
-				const edges = new Set(below.flatMap((b) => [b.x, b.x + b.w]));
-				const loose = [box.x, box.x + box.w].filter((x) => !edges.has(x));
+				const leftHeld = below.some((b) => b.x <= box.x && box.x < b.x + b.w);
+				const rightHeld = below.some((b) => b.x < box.x + box.w && box.x + box.w <= b.x + b.w);
+				const loose = [...(leftHeld ? [] : [box.x]), ...(rightHeld ? [] : [box.x + box.w])];
 				if (loose.length > 0) {
 					const key = loose.length === 2 ? 'unsupportedBoth' : loose[0] === box.x ? 'unsupportedLeft' : 'unsupportedRight';
 					add('unsupportedSide', 'warning', [box], translate(`issues.${key}`, { c: label(box) }));
@@ -104,7 +106,7 @@ export function checkLayout(boxes: readonly Box[], context: LayoutContext): Layo
 		// Size: every part on the machine, room for the joints
 		if (t > 0) {
 			const sizes = partSizes(box, context.material, context.unit);
-			const kinds = [PartKind.side, PartKind.plate, ...(box.backSide ? [PartKind.back] : [])];
+			const kinds = [PartKind.side, PartKind.bottom, ...(box.backSide ? [PartKind.back] : [])];
 			const tooBig = kinds.filter((kind) => {
 				const size = sizes[partComponents[kind]];
 				return !fitsOnBed(size.width, size.height, context.machine);
@@ -116,8 +118,8 @@ export function checkLayout(boxes: readonly Box[], context: LayoutContext): Layo
 				add('partTooBig', 'error', [box], translate('issues.partTooBig', { c: label(box), parts: names }));
 			}
 
-			// Room between the top and bottom panel (see boxCoordinates: 20 mm edge distance each, panels 3 t)
-			if (box.height - 40 * mm - 3 * t < 2 * t) {
+			// Room between the top and bottom panel for the back panel's tabs (see boxCoordinates)
+			if (box.height - 2 * t < 2 * t + 20 * mm) {
 				add(
 					'tooLow',
 					'error',
