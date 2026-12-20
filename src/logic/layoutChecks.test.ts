@@ -46,10 +46,29 @@ describe('checkLayout', () => {
 	});
 
 	it('lets compartments stand anywhere on the ones below: panel on panel, no side panel needed', () => {
-		expect(kinds([at(0, 3, 1, 2), at(1, 2)])).toEqual([]);
+		// on a short span: no warning
+		const thick = { ...context, material: { thickness: 18 } };
+		expect(kinds([at(0, 3, 1, 2), at(1, 2)], thick)).toEqual([]);
 		expect(kinds([at(0, 3, 1, 2), at(0, 2, 1, 2)])).toEqual([]);
 		// a wide one across two narrow ones, its middle over the side panels between them
 		expect(kinds([at(0, 3), at(1, 3), at(0, 2, 1, 2)]).filter((k) => k !== 'notConnected')).toEqual([]);
+	});
+
+	it('warns when a compartment stands on the middle of a long top panel', () => {
+		// 750 mm wide in 6 mm material: the top panel spans 738 mm, more than 50 × 6 mm
+		const wide = at(0, 3, 1, 2);
+		const narrow = at(1, 2);
+		const issues = checkLayout([wide, narrow], context);
+		expect(issues).toMatchObject([{ kind: 'sagging', severity: 'warning', boxIds: [narrow.id, wide.id] }]);
+		expect(issues[0].message).toBe(
+			'A side panel of C2 stands on the middle of the top panel of C1. That panel spans 738 mm in 6 mm material and can sag. Move C2 so its side panels stand above side panels of C1, make C1 narrower, or use thicker material.',
+		);
+		// side panels above side panels: no load on the middle
+		expect(kinds([at(0, 3, 1, 2), at(0, 2, 1, 2)])).toEqual([]);
+		// a wide one on two narrow ones rests on their side panels
+		expect(kinds([at(0, 3), at(1, 3), at(0, 2, 1, 2)]).filter((k) => k !== 'notConnected')).toEqual([]);
+		// thicker material spans further
+		expect(kinds([wide, narrow], { ...context, material: { thickness: 15 } })).toEqual([]);
 	});
 
 	it('warns about connections without a partner or a shared panel height', () => {

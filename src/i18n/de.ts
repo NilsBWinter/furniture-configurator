@@ -172,6 +172,8 @@ const de: typeof en = {
 		clickHint: 'Klicke auf ein Fach, um seine Größe, Verbindungen und Rückwand zu ändern.',
 	},
 	issues: {
+		sagging:
+			'Ein Seitenteil von {c} steht auf der Mitte des Deckels von {below}. Dieser Deckel überspannt {span} bei {thickness} dickem Material und kann durchhängen. Verschiebe {c}, sodass seine Seitenteile über Seitenteilen von {below} stehen, mach {below} schmaler oder nimm dickeres Material.',
 		floating: 'Unter {c} ist nichts. Schiebe es nach unten auf den Boden oder auf ein anderes Fach.',
 		unsupportedBoth:
 			'Beide Seiten von {c} ragen über die Fächer darunter hinaus, deshalb kann {c} kippen. Verschiebe es, sodass es ganz auf den Fächern darunter steht.',
