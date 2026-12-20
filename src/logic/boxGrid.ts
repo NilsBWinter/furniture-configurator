@@ -1,8 +1,8 @@
-import { Shelf, Box } from './calculator';
+import { type Shelf, type Box } from './calculator';
 import GridStack from 'gridstack/dist/gridstack-h5.js';
-import { GridItemHTMLElement, GridStackOptions } from 'gridstack';
+import { type GridItemHTMLElement, type GridStackNode, type GridStackOptions } from 'gridstack';
 import { updateBoxGridPosition, updateBoxSize } from './box';
-import store from '@/store';
+import { useActiveBoxStore } from '@/store/activeBox';
 
 export function createGridColumnsCSS(columns: number): void {
     const style = document.createElement('style');
@@ -54,7 +54,7 @@ export function calculateGrid(gridOptions: GridStackOptions, shelf: Shelf, basic
         const item = document.createElement('div');
 
         item.classList.add('grid-stack-item');
-        item.addEventListener('click', () => store.commit('setActiveBox', box));
+        item.addEventListener('click', () => useActiveBoxStore().setActiveBox(box));
 
         const content = document.createElement('div');
         content.classList.add('grid-stack-item-content');
@@ -68,16 +68,16 @@ export function calculateGrid(gridOptions: GridStackOptions, shelf: Shelf, basic
 }
 
 export function initGridDragged(grid: GridStack, userBoxes: Box[]): void {
-	grid.on("dragstop", (event: Event, element: GridItemHTMLElement) => {
-		const node = element.gridstackNode as Box;
+	grid.on('dragstop', (_event: Event, element?: GridItemHTMLElement | GridStackNode[]) => {
+		const node = (element as GridItemHTMLElement).gridstackNode as Box;
         console.log('dragged');
 		updateBoxGridPosition(userBoxes, node);
 	});
 }
 
 export function initGridResize(grid: GridStack, userBoxes: Box[]): void {
-	grid.on("resizestop", (event: Event, element: GridItemHTMLElement) => {
-		const node = element.gridstackNode as Box;
+	grid.on('resizestop', (_event: Event, element?: GridItemHTMLElement | GridStackNode[]) => {
+		const node = (element as GridItemHTMLElement).gridstackNode as Box;
 		updateBoxSize(userBoxes, node);
 	});
 }

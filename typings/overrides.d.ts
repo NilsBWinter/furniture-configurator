@@ -1,8 +1,6 @@
-/* eslint-disable @typescript-eslint/interface-name-prefix */
-
 interface ObjectConstructor {
   hasKey<K extends string>(
-    obj: any,
+    obj: unknown,
     k: K
   ): obj is {
     [_ in K]: unknown;

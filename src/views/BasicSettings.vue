@@ -92,7 +92,8 @@
 <script lang="ts">
 import { reactive, ref, watch } from 'vue';
 
-import { Material, machines, Machine} from '@/logic/calculator';
+import { type Material, machines, type Machine, type Unit } from '@/logic/calculator';
+import type { PropType } from 'vue';
 
 import { unitType } from 'makerjs';
 
@@ -130,7 +131,7 @@ export default {
 			required: true,
         },
         unit: {
-            type: String,
+            type: String as PropType<Unit>,
             required: true,
         },
 	},
@@ -139,7 +140,7 @@ export default {
 
 		const machineRef = ref<Machine>(props.machine);
 
-		const unitRef = ref<string>(props.unit);
+		const unitRef = ref<Unit>(props.unit);
 
 		const materialRef = reactive<Material>(props.material);
 

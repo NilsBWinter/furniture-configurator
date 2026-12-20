@@ -1,16 +1,15 @@
-import store from '../store';
 import {
-	Shelf,
-	BoxDimensions,
-	Box,
+	type Shelf,
+	type BoxDimensions,
+	type Box,
 	Connector,
-	ProcessingArea,
+	type ProcessingArea,
 	isValidLongHeight,
 	isValidLongWidth,
 	isValidShortHeight,
 	isValidShortWidth,
 	isValidLongDepth,
-	Machine,
+	type Machine,
 } from './calculator';
 
 /**
@@ -205,7 +204,7 @@ export function updateBoxSize(boxes: Box[], changedBox: Box) {
 	});
 }
 
-function getRandomInt(min, max) {
+function getRandomInt(min: number, max: number): number {
 	min = Math.ceil(min);
 	max = Math.floor(max);
 	return Math.floor(Math.random() * (max - min)) + min;

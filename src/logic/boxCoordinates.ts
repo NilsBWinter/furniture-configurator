@@ -1,5 +1,5 @@
-import makerjs, { IModel, IPathLine, IPathMap } from 'makerjs';
-import { Box, Material, Connector, Machine, machines } from './calculator';
+import makerjs, { type IModel, type IModelMap, type IPathLine, type IPathMap } from 'makerjs';
+import { type Box, type Material, Connector, type Machine, machines } from './calculator';
 
 /**
  * Enum for the different Coordninate Components of a Box
@@ -241,7 +241,12 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 			},
 		};
 
-		boxSidePaths.models = Object.assign(boxSidePaths.models, slotPointsHorizontal(side, slotHeight, slotWidth, slotOffSetEdgeY,slotOffSetEdgeX * 2));
+		// Add the horizontal slots keyed by their index ('0', '1', ...), as Object.assign did with the array before
+		const slotModels: IModelMap = {};
+		slotPointsHorizontal(side, slotHeight, slotWidth, slotOffSetEdgeY, slotOffSetEdgeX * 2).forEach((model, index) => {
+			slotModels[index] = model;
+		});
+		boxSidePaths.models = { ...boxSidePaths.models, ...slotModels };
 
 		return boxSidePaths;
 	}
