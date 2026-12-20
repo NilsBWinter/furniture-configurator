@@ -8,6 +8,7 @@
         "@mdi/js": "^7.4.47",
         "@oruga-ui/oruga-next": "0.14.7",
         "@oruga-ui/theme-oruga": "0.10.0",
+        "fflate": "^0.8.4",
         "gridstack": "14.1.1",
         "makerjs": "^0.19.2",
         "pinia": "^4.1.1",
@@ -663,6 +664,8 @@
     "fastq": ["fastq@1.20.5", "", { "dependencies": { "reusify": "^1.0.4" } }, "sha512-+dv5giXJKX0KDuv811PTv40wzmuwvan6gane0VJdtiThfHRFUzPIKp+Q9e1kT/oanUDCgj7ppIp8X2E2JWt8KQ=="],
 
     "fdir": ["fdir@6.5.0", "", { "peerDependencies": { "picomatch": "^3 || ^4" }, "optionalPeers": ["picomatch"] }, "sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg=="],
+
+    "fflate": ["fflate@0.8.4", "", {}, "sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ=="],
 
     "file-entry-cache": ["file-entry-cache@11.1.7", "", { "dependencies": { "flat-cache": "^6.1.25" } }, "sha512-aSZGs82wJcgA4Glc/SYnd93U8Odp/p2NhksStVjstLTS4aqKShQ2MKP13iE+yVibPCAhr/kePUSceis7dcSs3A=="],
 

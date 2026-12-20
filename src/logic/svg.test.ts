@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createTestBox } from './box';
 import { Components } from './boxCoordinates';
 import { type BoxDimensions, type Machine, type Material, type Shelf } from './calculator';
-import { getSVG } from './svg';
+import { unzipSync, strFromU8 } from 'fflate';
+import { boxFileName, boxSVGFiles, boxesZip, getSVG } from './svg';
 
 // Same values as the "Fill with Example Data" buttons in the app
 const shelf: Shelf = { height: 2000, width: 3000, depth: 400 };
@@ -46,5 +47,35 @@ describe('SVG geometry', () => {
 
 	it('CNC: left side with dogbones', () => {
 		expect(getSVG(exampleBox(), material, cnc, Components.leftSide)).toMatchSnapshot();
+	});
+});
+
+describe('SVG downloads', () => {
+	it('contains only the parts a box needs', () => {
+		const box = createTestBox(shelf, dimensions, 0, 0, 200, 600);
+		expect(Object.keys(boxSVGFiles(box, material, lasercutter, 'Millimeter'))).toEqual(['left.svg', 'ground.svg']);
+		expect(Object.keys(boxSVGFiles(exampleBox(), material, lasercutter, 'Millimeter')).sort()).toEqual([
+			'back.svg',
+			'connector.svg',
+			'ground.svg',
+			'left.svg',
+			'right.svg',
+		]);
+	});
+
+	it('names boxes safely for the file system', () => {
+		expect(boxFileName(exampleBox())).toBe('Compartment 1.2 200x600');
+		expect(boxFileName({ ...exampleBox(), content: 'Books/Records: "A"' })).toBe('Books_Records_ _A_ 200x600');
+		expect(boxFileName({ ...exampleBox(), content: '  ' })).toBe('compartment 200x600');
+	});
+
+	it('zips equal boxes into separate folders', () => {
+		const boxes = [exampleBox(), exampleBox()].map((box) => ({ ...box, content: 'Box' }));
+		const files = unzipSync(boxesZip(boxes, material, lasercutter, 'Millimeter'));
+		const names = Object.keys(files).filter((name) => name.endsWith('.svg'));
+		expect(names).toHaveLength(10);
+		expect(names).toContain('1 Box 200x600/left.svg');
+		expect(names).toContain('2 Box 200x600/left.svg');
+		expect(strFromU8(files['1 Box 200x600/connector.svg'])).toBe(getSVG(boxes[0], material, lasercutter, Components.connector));
 	});
 });
