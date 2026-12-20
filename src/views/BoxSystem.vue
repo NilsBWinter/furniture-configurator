@@ -15,6 +15,14 @@
 			<div class="grid-stack"></div>
 		</div>
 
+		<div v-if="userBoxes.length > 0 && project.rows" class="layout__3d">
+			<o-button @click="show3d = !show3d">{{ show3d ? 'Hide 3D view' : 'Show 3D view' }}</o-button>
+			<template v-if="show3d">
+				<ShelfPreview3D :panels="panels" :highlight="activeBox?.id" />
+				<p class="hint">Drag to turn the shelf, scroll to zoom. The selected compartment is orange.</p>
+			</template>
+		</div>
+
 		<div v-if="project.layoutIssues.length > 0" class="layout-issues">
 			<h2>Check your layout</h2>
 			<ul>
@@ -101,7 +109,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import 'gridstack/dist/gridstack.css';
 import { type GridStackOptions } from 'gridstack';
@@ -114,6 +122,10 @@ import { calculateGrid, resetGrid } from '@/logic/boxGrid';
 import { downloadBoxSVG } from '@/logic/svg';
 import { compartmentLabel, compartmentParts, numberCompartments, partNames } from '@/logic/shelf';
 import PartPreview from '@/components/PartPreview.vue';
+import { shelfPanels } from '@/logic/shelf3d';
+
+// three.js is large: load the 3D view only when it is shown
+const ShelfPreview3D = defineAsyncComponent(() => import('@/components/ShelfPreview3D.vue'));
 import { useActiveBoxStore } from '@/store/activeBox';
 import { useProjectStore } from '@/store/project';
 import HelpTip from '@/components/HelpTip.vue';
@@ -135,6 +147,9 @@ const { shelf, userBoxes, basicBox } = project;
 const activeBox = computed(() => store.activeBox);
 const compartmentNumbers = computed(() => numberCompartments(userBoxes));
 const invalidBoxes = computed(() => userBoxes.filter((box) => !box.validDimensions));
+
+const show3d = ref(false);
+const panels = computed(() => shelfPanels(userBoxes, basicBox, project.rows ?? 0, project.material));
 
 /** The parts of the selected compartment, drawn at one scale so their sizes compare */
 const activeParts = computed(() =>
@@ -210,6 +225,10 @@ function deleteAllBoxes(): void {
 	align-items: flex-end;
 	gap: 8px;
 	margin-bottom: 16px;
+}
+
+.layout__3d {
+	margin-top: 16px;
 }
 
 .layout__warning {

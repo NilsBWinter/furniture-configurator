@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.3.2
+
+### Added
+- 3D view of the assembled shelf in the layout step ("Show 3D view"): drag to
+  turn it, scroll to zoom; the selected compartment is shown in orange. It is
+  drawn with three.js, which is only loaded when the view is opened.
+
 ## 2.3.1
 
 ### Changed
