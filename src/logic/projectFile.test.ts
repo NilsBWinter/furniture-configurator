@@ -91,3 +91,33 @@ describe('project files', () => {
 		expect(projectFileName({})).toBe('shelf.shelf.json');
 	});
 });
+
+describe('project file format 1', () => {
+	it('converts lengths saved in the unit shown to millimeters', () => {
+		const data = parseProject(
+			JSON.stringify({
+				app: 'furniture-configurator',
+				format: 1,
+				unit: 'Inch',
+				machine: { name: 'Lasercutter', processingArea: { longSide: 40, shortSide: 20 }, kerf: 0.01 },
+				material: { thickness: 0.25 },
+				shelf: { height: 48, width: 60, depth: 12 },
+				basicBox: { height: 12, width: 15 },
+				compartments: [{ x: 0, y: 3, height: 12, width: 15 }],
+			}),
+		);
+		expect(data.format).toBe(PROJECT_FORMAT);
+		expect(data.unit).toBe('Inch');
+		expect(data.machine.processingArea.longSide).toBeCloseTo(1016);
+		expect(data.machine.kerf).toBeCloseTo(0.254);
+		expect(data.material.thickness).toBeCloseTo(6.35);
+		expect(data.shelf.depth).toBeCloseTo(304.8);
+		expect(data.basicBox.width).toBeCloseTo(381);
+		expect(data.compartments[0].height).toBeCloseTo(304.8);
+	});
+
+	it('keeps millimeter files as they are', () => {
+		const data = parseProject(JSON.stringify({ app: 'furniture-configurator', format: 1, unit: 'Millimeter', shelf: { height: 1200 } }));
+		expect(data.shelf.height).toBe(1200);
+	});
+});

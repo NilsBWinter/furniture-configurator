@@ -1,4 +1,6 @@
 import makerjs from 'makerjs';
+import { formatLength, formatSize } from './units';
+import { t } from '@/i18n';
 import { type Box, type Material, type Machine, type Unit, machines, machineTypes } from './calculator';
 import { boxCoordinates, Components } from './boxCoordinates';
 
@@ -16,15 +18,10 @@ export enum PartKind {
 	connector = 'connector',
 }
 
-/** Names of the parts as shown to the user */
-export const partNames: Record<PartKind, string> = {
-	[PartKind.side]: 'Side panel',
-	[PartKind.leftSide]: 'Left side panel',
-	[PartKind.rightSide]: 'Right side panel',
-	[PartKind.plate]: 'Top/bottom panel',
-	[PartKind.back]: 'Back panel',
-	[PartKind.connector]: 'Connector',
-};
+/** Name of a part as shown to the user, e.g. `Side panel` */
+export function partName(kind: PartKind): string {
+	return t(`parts.${kind}`);
+}
 
 /** Which drawing a part is cut from */
 export const partComponents: Record<PartKind, Components> = {
@@ -74,7 +71,7 @@ export interface Connection {
 
 /** Short name of a compartment, e.g. `C3` */
 export function compartmentLabel(number: number): string {
-	return `C${number}`;
+	return `${t('parts.prefix')}${number}`;
 }
 
 /**
@@ -168,21 +165,32 @@ export function cutList(boxes: readonly Box[], material: Material, unit: Unit): 
 
 /** File name of a part's drawing, e.g. `side panel (cut 2x).svg` */
 export function partFileName(part: Part): string {
-	return `${partNames[part.kind].toLowerCase().replace('/', '-')} (cut ${part.quantity}x).svg`;
+	return `${t('files.part', { name: partName(part.kind).toLowerCase().replace('/', '-'), n: part.quantity })}.svg`;
 }
 
 /** Plain text version of the cut list, added to the downloads */
-export function cutListText(list: CutList, unitSymbol: string, materialThickness: number | undefined): string {
-	const size = (p: Part) => `${p.width} x ${p.height} ${unitSymbol}`;
-	const line = (p: Part) => `  ${`${p.quantity}x`.padEnd(5)}${partNames[p.kind].padEnd(20)}${size(p)}`;
-	const lines = [`CUT LIST`, `Material thickness: ${materialThickness ?? '?'} ${unitSymbol}`, `Parts in total: ${list.totalParts}`, ''];
+export function cutListText(list: CutList, unit: Unit, materialThickness: number | undefined): string {
+	// Lengths are in millimeters and shown in `unit`
+	const size = (p: Part) => formatSize(p.width, p.height, unit).replace('×', 'x');
+	const line = (p: Part) => `  ${`${p.quantity}x`.padEnd(5)}${partName(p.kind).padEnd(20)}${size(p)}`;
+	const lines = [
+		t('cut.text.title'),
+		t('cut.thickness', { t: formatLength(materialThickness, unit) || '?' }),
+		t('cut.text.total', { n: list.totalParts }),
+		'',
+	];
 	for (const compartment of list.compartments) {
-		lines.push(`Compartment ${compartmentLabel(compartment.number)} (${compartment.box.height} x ${compartment.box.width} ${unitSymbol})`);
+		lines.push(
+			t('cut.text.compartment', {
+				c: compartmentLabel(compartment.number),
+				size: formatSize(compartment.box.height, compartment.box.width, unit).replace('×', 'x'),
+			}),
+		);
 		compartment.parts.forEach((p) => lines.push(line(p)));
 		lines.push('');
 	}
 	if (list.connectors) {
-		lines.push('Connectors (join compartments standing side by side)');
+		lines.push(t('cut.text.connectors'));
 		lines.push(line(list.connectors));
 		lines.push('');
 	}

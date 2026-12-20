@@ -1,4 +1,5 @@
 import { type Box } from './calculator';
+import { t } from '@/i18n';
 import { compartmentLabel, connectorsOf, findConnections, numberCompartments, sortedCompartments } from './shelf';
 
 /**
@@ -82,57 +83,32 @@ export function buildGuide(boxes: readonly Box[], totalParts: number, floorRow?:
 	return sections;
 }
 
-const sidePanels = (sides: 'same' | 'leftRight') => (sides === 'same' ? 'a side panel' : 'the LEFT SIDE panel');
+const sidePanel = (sides: 'same' | 'leftRight') => (sides === 'same' ? t('guide.aSidePanel') : t('guide.leftSidePanel'));
 
-/** English wording of a step */
+/** Wording of a step in the current language */
 export function stepText(step: GuideStep): string {
 	switch (step.type) {
 		case 'cut':
-			return `Cut all ${step.parts} parts. Cut the red lines as an engraving (low power, or a V-bit on a CNC router), the black lines all the way through.`;
-		case 'clean':
-			return 'Take the parts out of the sheet and remove burn marks or splinters at the edges with fine sandpaper. Do not sand the tabs, or the joints become loose.';
-		case 'sort':
-			return 'Sort the parts into piles by the compartment number engraved on them (C1, C2, …). The connectors are the same for all compartments.';
-		case 'testFit':
-			return 'Push a tab of a top/bottom panel into a slot of a side panel. It should go in by hand or with light taps and hold without glue. If it is too tight or too loose, cut the test piece from the basic settings and set the joint play.';
-		case 'backToPlate':
-			return 'Push the bottom tab of the BACK panel into the slot of a TOP/BOTTOM panel, near its back edge. The engraved text on the back panel is upright.';
-		case 'secondPlate':
-			return 'Put the second TOP/BOTTOM panel onto the top tab of the back panel. You now have a U-shape lying on its side.';
+			return t('guide.step.cut', { n: step.parts });
 		case 'sideFlat':
-			return `Lay ${sidePanels(step.sides)} flat on the table, engraved text upright, the slots for the back panel at the back. Lower the U-shape onto it so all tabs go into the slots.`;
 		case 'plateIntoSide':
-			return `Lay ${sidePanels(step.sides)} flat on the table and push both TOP/BOTTOM panels into its slots, the engraved text readable from the front.`;
+			return t(`guide.step.${step.type}`, { side: sidePanel(step.sides) });
 		case 'secondSide':
-			return step.sides === 'same'
-				? 'Put the second side panel onto the free tabs on top and press it down evenly.'
-				: 'Put the RIGHT SIDE panel onto the free tabs on top and press it down evenly. The side panels with the extra slots go where a neighbouring compartment is connected.';
-		case 'standUp':
-			return 'Stand the compartment upright, the opening at the front.';
-		case 'placeOnFloor':
-			return 'Place it on the floor at its position in the shelf.';
+			return t(step.sides === 'same' ? 'guide.step.secondSide' : 'guide.step.secondSideRight');
 		case 'placeOnTop':
-			return `Place it on top of ${step.below.map(compartmentLabel).join(' and ')}: the notches at the bottom of its side panels go onto the tabs at the top of the side panels below.`;
-		case 'placeFloating':
-			return 'Warning: there is nothing below this compartment to stand on. Check the layout.';
+			return t('guide.step.placeOnTop', { below: step.below.map(compartmentLabel).join(t('guide.and')) });
 		case 'connect': {
-			const where =
-				step.bottom && step.top
-					? 'one just above the bottom panels and one just above the top panels'
-					: step.bottom
-						? 'just above the bottom panels'
-						: 'just above the top panels';
-			const count = step.bottom && step.top ? 'two connectors' : 'a connector';
-			return `Connect ${compartmentLabel(step.left)} and ${compartmentLabel(step.right)} with ${count}, ${where}: push the connector through the slots of both touching side panels, then press it down into the T-shaped notches in the edges of the top/bottom panels.${step.top ? ' Do this before anything is placed on top.' : ''}`;
+			const key = step.bottom && step.top ? 'connectBoth' : step.bottom ? 'connectBottom' : 'connectTop';
+			return t(`guide.step.${key}`, { a: compartmentLabel(step.left), b: compartmentLabel(step.right) });
 		}
-		case 'wallFixing':
-			return 'Check that every joint is pressed in fully. A high or narrow shelf can tip over: fix it to the wall with an angle bracket.';
+		default:
+			return t(`guide.step.${step.type}`);
 	}
 }
 
-/** English heading of a section */
+/** Heading of a section in the current language */
 export function sectionTitle(section: GuideSection): string {
-	if (section.kind === 'prepare') return 'Before you start';
-	if (section.kind === 'finish') return 'Finish';
-	return `Compartment ${compartmentLabel(section.number ?? 0)}`;
+	if (section.kind === 'prepare') return t('guide.prepare');
+	if (section.kind === 'finish') return t('guide.finish');
+	return t('guide.compartment', { c: compartmentLabel(section.number ?? 0) });
 }

@@ -1,322 +1,236 @@
 <template>
 	<div class="container--molecule">
-		<h1>Shelf System</h1>
+		<h1>{{ $t('steps.layout') }}</h1>
+		<p class="hint">{{ $t('layout.intro') }}</p>
 
-		<!-- Button to fill in Testdata -->
-		<o-button @click="fillTestData">Fill with Example Data</o-button>
-
-		<div class="container--atom">
-			<div class="container--atom__inner">
-				<h2>Enter the dimensions of your shelf</h2>
-
-				<o-field :label="`Shelf Height:`">
-					<o-input type="number" step="any" v-model.number="shelf.height" min="0" oninput="validity.valid || (value = '')" />
-					<div class="afterSelectText">
-						{{ unitType[unit] }}
-					</div>
-				</o-field>
-
-				<o-field :label="`Shelf Width:`">
-					<o-input type="number" step="any" v-model.number="shelf.width" min="0" oninput="validity.valid || (value = '')" />
-					<div class="afterSelectText">
-						{{ unitType[unit] }}
-					</div>
-				</o-field>
-
-				<o-field :label="`Shelf Depth:`">
-					<o-input
-						type="number"
-						step="any"
-						v-model.number="shelf.depth"
-						useHtml5Validation
-						:max="machine.processingArea.longSide"
-						min="0"
-						oninput="validity.valid || (value = '')"
-					/>
-					<div class="afterSelectText">
-						{{ unitType[unit] }}
-					</div>
-				</o-field>
-			</div>
+		<o-button @click="addCompartment">{{ $t('layout.add') }}</o-button>
+		<o-button :disabled="userBoxes.length === 0" @click="deleteAllBoxes()">{{ $t('layout.deleteAll') }}</o-button>
+		<div v-if="invalidBoxes.length > 0" class="layout__warning">
+			{{ $t('layout.invalid', invalidBoxes.length, { named: { n: invalidBoxes.length } }) }}
+		</div>
+		<div id="grid">
+			<div class="grid-stack"></div>
 		</div>
 
-		<div class="container--atom">
-			<div class="container--atom__inner">
-				<h2>
-					Define the dimensions of your basic compartment<br />
-					(this will define your smallest item size in the shelf Grid)
-				</h2>
-				<p>
-					You can define bigger boxes based on your basic compartment (the dimensions of your basic box have to divide the shelf evenly and
-					fit the maximum processing area of your machine)
-				</p>
-
-				<o-field class="basicBoxSelect" label="Basic compartment Height:">
-					<o-select v-model="basicBox.height">
-						<option v-for="(height, index) in basicBox.possibleBoxDimensions.heights" :key="index" :value="height">
-							{{ height }}
-						</option>
-					</o-select>
-					<div class="afterSelectText">
-						{{ unitType[unit] }}
-					</div>
-				</o-field>
-
-				<o-field class="basicBoxSelect" label="Basic compartment Width:">
-					<o-select v-model="basicBox.width">
-						<option v-for="(width, index) in basicBox.possibleBoxDimensions.widths" :key="index" :value="width">
-							{{ width }}
-						</option>
-					</o-select>
-					<div class="afterSelectText">
-						{{ unitType[unit] }}
-					</div>
-				</o-field>
-
-				<o-field label="Basic compartment Depth:">
-					<div class="afterSelectText">{{ shelf.depth }} {{ unitType[unit] }}</div>
-				</o-field>
-			</div>
+		<div v-if="userBoxes.length > 0 && project.rows" class="layout__3d">
+			<o-button @click="show3d = !show3d">{{ show3d ? $t('layout.hide3d') : $t('layout.show3d') }}</o-button>
+			<template v-if="show3d">
+				<ShelfPreview3D :panels="panels" :highlight="activeBox?.id" />
+				<p class="hint">{{ $t('layout.hint3d') }}</p>
+			</template>
 		</div>
 
-		<div>
-			<h2>Shelf Grid</h2>
-			<o-button @click="createBoxToArray(userBoxes, shelf, possibleUserBoxDimensions)">Add compartment</o-button>
-			<o-button @click="fillTestBoxes">Add Example compartments</o-button>
-			<o-button @click="deleteAllBoxes()">Delete all compartments</o-button>
-			<div v-if="invalidBoxes.length > 0">You have {{ invalidBoxes.length }} invalid compartments</div>
-			<div id="grid">
-				<div class="grid-stack"></div>
-			</div>
+		<div v-if="project.layoutIssues.length > 0" class="layout-issues">
+			<h2>{{ $t('layout.check') }}</h2>
+			<ul>
+				<li v-for="(issue, index) in project.layoutIssues" :key="index" :class="`layout-issues--${issue.severity}`">
+					<button type="button" @click="select(issue.boxIds[0])">
+						<strong>{{ $t(`layout.severity.${issue.severity}`) }}:</strong> {{ issue.message }}
+					</button>
+				</li>
+			</ul>
+			<o-button v-if="project.layoutIssues.some((i) => i.kind === 'notConnected')" @click="connectAll">{{ $t('layout.connectAll') }}</o-button>
 		</div>
+		<p v-else-if="userBoxes.length > 0" class="layout-issues--ok">{{ $t('layout.ok') }}</p>
 
 		<div v-if="activeBox">
-			<h2>Configure your compartments</h2>
-
 			<div class="container--atom">
 				<div class="container--atom__inner">
-					<h3>
-						Compartment {{ compartmentLabel(compartmentNumbers.get(activeBox.id) ?? 0) }}: {{ activeBox.height }} × {{ activeBox.width }}
-						{{ unitType[unit] }}
-					</h3>
+					<h2>
+						{{
+							$t('layout.compartment', {
+								label: compartmentLabel(compartmentNumbers.get(activeBox.id) ?? 0),
+								size: formatSize(activeBox.height, activeBox.width, unit),
+							})
+						}}
+					</h2>
 
-					<h4>Configure the height and width of the compartment</h4>
-
-					<o-field label="compartment height:">
+					<o-field :label="$t('layout.height')">
 						<o-select v-model="activeBox.height">
 							<option v-for="(height, index) in possibleUserBoxDimensions.heights" :key="index" :value="height">
-								{{ height }}
+								{{ formatLength(height, unit, false) }}
 							</option>
 						</o-select>
 						<div class="afterSelectText">
-							{{ unitType[unit] }}
+							{{ unitSymbols[unit] }}
 						</div>
 					</o-field>
 
-					<o-field label="compartment width:">
+					<o-field :label="$t('layout.width')">
 						<o-select v-model="activeBox.width">
 							<option v-for="(width, index) in possibleUserBoxDimensions.widths" :key="index" :value="width">
-								{{ width }}
+								{{ formatLength(width, unit, false) }}
 							</option>
 						</o-select>
 						<div class="afterSelectText">
-							{{ unitType[unit] }}
+							{{ unitSymbols[unit] }}
 						</div>
 					</o-field>
-					<h4>Choose if the compartment should have a connection on a side</h4>
-					<o-field>
-						<o-checkbox v-model="activeBox.connectorLeft" variant="warning"> Connection to the left side </o-checkbox>
 
-						<o-checkbox v-model="activeBox.connectorRight" variant="warning"> Connection to the right side </o-checkbox>
-					</o-field>
-					<h4>Choose if the compartment should have a back panel (improves stability)</h4>
 					<o-field>
-						<o-checkbox v-model="activeBox.backSide" variant="warning"> Backside </o-checkbox>
+						<o-checkbox v-model="activeBox.connectorLeft" variant="warning">{{ $t('layout.connectLeft') }}</o-checkbox>
+						<o-checkbox v-model="activeBox.connectorRight" variant="warning">{{ $t('layout.connectRight') }}</o-checkbox>
 					</o-field>
-					<o-button @click="downloadBoxSVG(activeBox, userBoxes, project.exportSettings)">Download SVGs of compartment</o-button>
-					<o-button @click="deleteBox()">Delete Box</o-button>
+					<HelpTip :title="$t('layout.connectionHelpTitle')">{{ $t('layout.connectionHelp') }}</HelpTip>
+
+					<o-field>
+						<o-checkbox v-model="activeBox.backSide" variant="warning">{{ $t('layout.back') }}</o-checkbox>
+					</o-field>
+					<HelpTip :title="$t('layout.backHelpTitle')">{{ $t('layout.backHelp') }}</HelpTip>
+
+					<template v-if="activeParts.length > 0">
+						<h3>{{ $t('layout.parts') }}</h3>
+						<div class="layout__parts">
+							<PartPreview
+								v-for="part in activeParts"
+								:key="part.kind"
+								:box="activeBox"
+								:kind="part.kind"
+								:number="compartmentNumbers.get(activeBox.id)"
+								:scale="partScale"
+								:caption="`${partName(part.kind)} · ${part.quantity}× · ${formatSize(part.width, part.height, unit)}`"
+							/>
+						</div>
+					</template>
+
+					<o-button @click="downloadBoxSVG(activeBox, userBoxes, project.exportSettings)">{{ $t('layout.download') }}</o-button>
+					<o-button @click="deleteBox()">{{ $t('layout.delete') }}</o-button>
 				</div>
 			</div>
-
-			<!-- <o-button @click="createBoxToArray(userBoxes, shelf, possibleUserBoxDimensions)">Add Box</o-button> -->
-			<o-button @click="downloadBoxesSVG(userBoxes, project.exportSettings)">Download SVGs of all compartments</o-button>
 		</div>
-		<div v-else>Just click on a Compartment to show its details</div>
+		<p v-else-if="userBoxes.length > 0">{{ $t('layout.clickHint') }}</p>
 	</div>
 </template>
 
-<script lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+<script setup lang="ts">
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-
-import { type Box, type Shelf, type BoxDimensions, isValidShelf } from '../logic/calculator';
-import { createTestBox, createBoxToArray, updateBoxDimensions } from '../logic/box';
-import { calculateGrid, resetGrid } from '../logic/boxGrid';
-import { downloadBoxSVG, downloadBoxesSVG } from '../logic/svg';
-
 import 'gridstack/dist/gridstack.css';
 import { type GridStackOptions } from 'gridstack';
-import { unitType } from 'makerjs';
+import { formatLength, formatSize, unitSymbols } from '@/logic/units';
+
+import { type Box, type Shelf } from '@/logic/calculator';
+import { createBox } from '@/logic/box';
+import { addConnectors, freeSpot } from '@/logic/layoutChecks';
+import { calculateGrid, resetGrid } from '@/logic/boxGrid';
+import { downloadBoxSVG } from '@/logic/svg';
+import { compartmentLabel, compartmentParts, numberCompartments, partName } from '@/logic/shelf';
+import PartPreview from '@/components/PartPreview.vue';
+import { shelfPanels } from '@/logic/shelf3d';
+
+// three.js is large: load the 3D view only when it is shown
+const ShelfPreview3D = defineAsyncComponent(() => import('@/components/ShelfPreview3D.vue'));
 import { useActiveBoxStore } from '@/store/activeBox';
 import { useProjectStore } from '@/store/project';
-import { compartmentLabel, numberCompartments } from '@/logic/shelf';
-
-/**
- * An example shelf that can be built: two connected compartments with a back panel on the floor,
- * two compartments stacked on them and a tall one beside them.
- */
-function createTestBoxes(shelf: Shelf, dimensions: BoxDimensions, rows: number): Box[] {
-	const { heights, widths } = dimensions;
-	const box = (x: number, h: number, w: number, bottom: number, options: Partial<Box> = {}) =>
-		reactive(Object.assign(createTestBox(shelf, dimensions, x, bottom - h, heights[h - 1], widths[w - 1]), options));
-	return [
-		box(0, 2, 2, rows, { connectorRight: true, backSide: true }),
-		box(2, 2, 1, rows, { connectorLeft: true }),
-		box(0, 1, 2, rows - 2),
-		box(2, 1, 1, rows - 2),
-		box(4, 3, 1, rows),
-	];
-}
-
-const testShelf = reactive<Shelf>({
-	height: 2000,
-	width: 3000,
-	depth: 400,
-});
+import { useI18n } from 'vue-i18n';
+import HelpTip from '@/components/HelpTip.vue';
 
 function gridOptions(shelf: Shelf, basicBox: Box): GridStackOptions {
-	const shelfHeight = shelf.height ? shelf.height : 0;
-	const shelfWidth = shelf.width ? shelf.width : 0;
-
 	return {
-		column: shelfWidth / basicBox.width,
-		row: shelfHeight / basicBox.height,
+		column: (shelf.width ?? 0) / basicBox.width,
+		row: (shelf.height ?? 0) / basicBox.height,
 		mode: 'float',
 		cellHeight: `50px`,
 	};
 }
-export default {
-	name: 'BoxSystem',
 
-	setup() {
-		const store = useActiveBoxStore();
-		const project = useProjectStore();
-		const { machine, unit } = storeToRefs(project);
-		const material = project.material;
+const store = useActiveBoxStore();
+const { t, locale } = useI18n();
+const project = useProjectStore();
+const { unit, possibleUserBoxDimensions } = storeToRefs(project);
+const { shelf, userBoxes, basicBox } = project;
 
-		const activeBox = computed(() => store.activeBox);
+const activeBox = computed(() => store.activeBox);
+const compartmentNumbers = computed(() => numberCompartments(userBoxes));
+const invalidBoxes = computed(() => userBoxes.filter((box) => !box.validDimensions));
 
-		let mounted = false;
+const show3d = ref(false);
+const panels = computed(() => shelfPanels(userBoxes, basicBox, project.rows ?? 0, project.material));
 
-		const shelf = project.shelf;
+/** The parts of the selected compartment, drawn at one scale so their sizes compare */
+const activeParts = computed(() =>
+	activeBox.value && project.material.thickness ? compartmentParts(activeBox.value, project.material, 'Millimeter') : [],
+);
+const partScale = computed(() => 180 / Math.max(1, ...activeParts.value.flatMap((p) => [p.width, p.height])));
 
-		const userBoxes = project.userBoxes;
+/** Grid highlight per compartment: the most severe problem it has */
+const highlight = computed(() => {
+	const classes = new Map<number, string>();
+	for (const issue of [...project.layoutIssues].reverse()) {
+		if (issue.severity === 'tip') continue;
+		issue.boxIds.forEach((id) => classes.set(id, `box--${issue.severity}`));
+	}
+	return classes;
+});
 
-		const { possibleBasicBoxDimensions, possibleUserBoxDimensions } = storeToRefs(project);
+let mounted = false;
+const drawGrid = () => calculateGrid(gridOptions(shelf, basicBox), shelf, basicBox, userBoxes, highlight.value);
 
-		const basicBox = project.basicBox;
+onMounted(() => {
+	mounted = true;
+	drawGrid();
+});
 
-		const compartmentNumbers = computed(() => numberCompartments(userBoxes));
+watch([shelf, basicBox, userBoxes, highlight, unit, locale], () => {
+	if (!mounted) return;
+	resetGrid('grid');
+	drawGrid();
+});
 
-		const invalidBoxes = ref<Box[]>([]);
+/** Adds a basic compartment at the lowest free place, standing on the floor or on another compartment */
+function addCompartment(): void {
+	const box = createBox(shelf, possibleUserBoxDimensions.value);
+	const spot = project.columns && project.rows ? freeSpot(userBoxes, project.columns, project.rows) : undefined;
+	if (spot) Object.assign(box, spot);
+	userBoxes.push(box);
+}
 
-		onMounted(() => {
-			mounted = true;
+function select(id: number | undefined): void {
+	const box = userBoxes.find((b) => b.id === id);
+	if (box) store.setActiveBox(box);
+}
 
-			calculateGrid(gridOptions(shelf, basicBox), shelf, basicBox, userBoxes);
-		});
+function connectAll(): void {
+	addConnectors(userBoxes);
+}
 
-		watch(shelf, () => {
-			if (isValidShelf(shelf, machine.value)) {
-				// Keep the basic compartment's size if it still fits the shelf (e.g. after opening a project)
-				const possible = possibleBasicBoxDimensions.value;
-				basicBox.possibleBoxDimensions = possible;
-				if (!possible.heights.includes(basicBox.height)) basicBox.height = possible.heights[0];
-				if (!possible.widths.includes(basicBox.width)) basicBox.width = possible.widths[0];
-				basicBox.depth = shelf.depth ? shelf.depth : 0;
-			}
-		});
+// Remove boxes from the existing reactive array (never reassign it): the
+// template and watchers keep a reference to it and redraw the grid.
+function deleteBox(): void {
+	const box = activeBox.value;
+	if (!box) return;
+	const index = userBoxes.findIndex((b) => b.id === box.id);
+	if (index !== -1) userBoxes.splice(index, 1);
+	store.setActiveBox(undefined);
+}
 
-		watch([shelf, basicBox, userBoxes], () => {
-			if (mounted) {
-				// TODO change rows & columns of grid based on basic box
-				resetGrid('grid');
-				calculateGrid(gridOptions(shelf, basicBox), shelf, basicBox, userBoxes);
-			}
-		});
-
-		watch(possibleUserBoxDimensions, (newBoxDimensions) => {
-			if (mounted) {
-				userBoxes.forEach((box) => updateBoxDimensions(box, newBoxDimensions));
-			}
-		});
-
-		watch(userBoxes, () => {
-			const boxes: Box[] = [];
-			userBoxes.forEach((box: Box) => {
-				if (!box.validDimensions) boxes.push(box);
-			});
-			invalidBoxes.value = boxes;
-		});
-
-		function fillTestData(): void {
-			shelf.height = testShelf.height;
-			shelf.width = testShelf.width;
-			shelf.depth = testShelf.depth;
-		}
-
-		function fillTestBoxes(): void {
-			if (possibleUserBoxDimensions.value.heights.length >= 3 && possibleUserBoxDimensions.value.widths.length >= 2 && shelf.height) {
-				const rows = Math.floor(shelf.height / basicBox.height);
-				const testBoxes = createTestBoxes(shelf, possibleUserBoxDimensions.value, rows);
-				testBoxes.forEach((box) => userBoxes.push(box));
-			}
-		}
-
-		// Remove boxes from the existing reactive array (never reassign it): the
-		// template and watchers keep a reference to it and redraw the grid.
-		function deleteBox(): void {
-			const box = activeBox.value;
-			if (!box) return;
-			const index = userBoxes.findIndex((b) => b.id === box.id);
-			if (index !== -1) userBoxes.splice(index, 1);
-			store.setActiveBox(undefined);
-		}
-
-		function deleteAllBoxes(): void {
-			userBoxes.splice(0);
-			store.setActiveBox(undefined);
-		}
-
-		return {
-			shelf,
-			basicBox,
-			userBoxes,
-			possibleUserBoxDimensions,
-			downloadBoxSVG,
-			downloadBoxesSVG,
-			invalidBoxes,
-			unitType,
-			activeBox,
-			project,
-			compartmentNumbers,
-			compartmentLabel,
-			machine,
-			material,
-			unit,
-
-			// Functions
-			createBoxToArray,
-			fillTestData,
-			fillTestBoxes,
-			deleteBox,
-			deleteAllBoxes,
-		};
-	},
-};
+function deleteAllBoxes(): void {
+	if (!window.confirm(t('layout.confirmDeleteAll'))) return;
+	userBoxes.splice(0);
+	store.setActiveBox(undefined);
+}
 </script>
 
 <style lang="scss">
+.layout__parts {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: flex-end;
+	gap: 8px;
+	margin-bottom: 16px;
+}
+
+.layout__3d {
+	margin-top: 16px;
+}
+
+.layout__warning {
+	color: #c00;
+	font-weight: bold;
+	margin: 8px 0;
+}
+
 .box {
 	&--invalid {
 		background: repeating-linear-gradient(45deg, rgb(168, 40, 40), rgb(168, 40, 40) 10px, hsla(0, 0%, 100%, 0) 10px, hsla(0, 0%, 100%, 0) 20px);
@@ -325,13 +239,71 @@ export default {
 	&--backside {
 		background-color: black;
 	}
+
+	&--error {
+		outline: 4px solid #c00;
+		outline-offset: -4px;
+	}
+
+	&--warning {
+		outline: 4px dashed #e08a00;
+		outline-offset: -4px;
+	}
+}
+
+.layout-issues {
+	text-align: left;
+	max-width: 720px;
+	margin: 16px auto;
+
+	h2 {
+		text-align: center;
+	}
+
+	ul {
+		list-style: none;
+		padding: 0;
+	}
+
+	li {
+		margin-bottom: 6px;
+		padding-left: 8px;
+		border-left: 4px solid;
+
+		&.layout-issues--error {
+			border-color: #c00;
+			color: #900;
+		}
+
+		&.layout-issues--warning {
+			border-color: #e08a00;
+		}
+
+		&.layout-issues--tip {
+			border-color: #4c8c4a;
+		}
+	}
+
+	li button {
+		border: none;
+		background: none;
+		padding: 2px 0;
+		font: inherit;
+		color: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	&--ok {
+		color: #2d6b2b;
+		font-weight: bold;
+	}
 }
 
 .grid-stack {
 	border: 1px solid var(--color-primary-dark);
 	border-radius: 4px;
-
-	// margin: 16px;
+	margin-top: 16px;
 
 	&-item {
 		border: 3px solid;
@@ -342,7 +314,6 @@ export default {
 			height: 100%;
 
 			display: flex;
-			// flex-direction: column;
 			justify-content: center;
 
 			background-color: var(--color-primary-light);
