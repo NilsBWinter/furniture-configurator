@@ -37,6 +37,10 @@ const de: typeof en = {
 		save: 'Projektdatei speichern',
 		open: 'Projektdatei öffnen',
 		example: 'Beispiel laden',
+		testShelf: 'Kleines Testregal laden',
+		confirmTestShelf: 'Dein Projekt durch das kleine Testregal ersetzen?',
+		testShelfLoaded:
+			'Ein kleines Testregal wurde geladen (450 × 450 × 120 mm, 3 mm Sperrholz, drei Platten mit 600 × 400 mm). Es hat jede Art von Verbindung: gestapelte Fächer, ein breites Fach auf zwei schmalen, Verbinder nur unten, nur oben und an beiden Stellen sowie Rückwände. Schneide es zuerst, um deine Einstellungen auszuprobieren.',
 		autosave:
 			'Dein Projekt wird automatisch in diesem Browser gespeichert. Speichere eine Projektdatei, um es zu sichern, an einem anderen Computer weiterzumachen oder es weiterzugeben.',
 		keepHint: 'Speichere vorher eine Projektdatei, wenn du das aktuelle Projekt behalten möchtest.',

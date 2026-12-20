@@ -4,6 +4,7 @@
 		<o-button @click="saveProject">{{ t('project.save') }}</o-button>
 		<o-button @click="fileInput?.click()">{{ t('project.open') }}</o-button>
 		<o-button @click="loadExample">{{ t('project.example') }}</o-button>
+		<o-button @click="loadTestShelf">{{ t('project.testShelf') }}</o-button>
 		<label class="project-bar__language">
 			{{ t('app.language') }}:
 			<select :value="locale" @change="setLocale(($event.target as HTMLSelectElement).value as Locale)">
@@ -23,7 +24,7 @@ import { ref } from 'vue';
 import { useProjectStore } from '@/store/project';
 import { parseProject, projectFileName } from '@/logic/projectFile';
 import { saveFile } from '@/logic/svg';
-import { exampleProject } from '@/logic/example';
+import { exampleProject, testShelfProject } from '@/logic/example';
 import { useI18n } from 'vue-i18n';
 import { type Locale, locales, setLocale } from '@/i18n';
 
@@ -59,6 +60,13 @@ function loadExample(): void {
 	project.load(exampleProject());
 	project.step = 'layout';
 	show('project.exampleLoaded');
+}
+
+function loadTestShelf(): void {
+	if (!confirmReplace(t('project.confirmTestShelf'))) return;
+	project.load(testShelfProject());
+	project.step = 'layout';
+	show('project.testShelfLoaded');
 }
 
 function saveProject(): void {

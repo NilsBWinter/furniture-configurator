@@ -38,6 +38,10 @@ export default {
 		save: 'Save project file',
 		open: 'Open project file',
 		example: 'Load example',
+		testShelf: 'Load small test shelf',
+		confirmTestShelf: 'Replace your project with the small test shelf?',
+		testShelfLoaded:
+			'Loaded a small test shelf (450 × 450 × 120 mm, 3 mm plywood, three sheets of 600 × 400 mm). It has every kind of joint: stacking, a wide compartment on two narrow ones, connectors at the bottom only, at the top only and both, and back panels. Cut it first to try your settings.',
 		autosave:
 			'Your project is saved in this browser automatically. Save a project file to keep it safe, to continue on another computer or to share it.',
 		keepHint: 'Save a project file first if you want to keep the current one.',

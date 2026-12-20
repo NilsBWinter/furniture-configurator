@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.3.4
+
+### Added
+- A second example, "Load small test shelf": 450 × 450 × 120 mm from 3 mm
+  plywood on a small 600 × 400 mm laser cutter (three sheets). It uses every
+  kind of joint in little material: stacked compartments, a wide compartment
+  on two narrow ones, connectors at the bottom only, at the top only and at
+  both, separate left and right sides, and back panels. Cut it first to try
+  the machine settings before a full-size shelf.
+
 ## 2.3.3
 
 ### Added
