@@ -1,3 +1,10 @@
+import type { unitType } from 'makerjs';
+
+/**
+ * Name of a unit supported by makerjs, e.g. `Millimeter`
+ */
+export type Unit = keyof typeof unitType;
+
 /**
  * Enum holding types for different machines
  */

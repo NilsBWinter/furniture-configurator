@@ -1,7 +1,7 @@
 import makerjs from 'makerjs';
 import { unitType } from 'makerjs';
 
-import { Box, Material, Connector, Machine } from './calculator';
+import { type Box, type Material, Connector, type Machine, type Unit } from './calculator';
 import { boxCoordinates, Components } from './boxCoordinates';
 
 
@@ -31,7 +31,7 @@ export function getSVG(box: Box, material: Material, machine: Machine, component
  * @param box Box of the Components
  * @param material Material to be processed
  */
-export function downloadBoxSVG(box: Box, material: Material, machine: Machine, unit: string): void {
+export function downloadBoxSVG(box: Box, material: Material, machine: Machine, unit: Unit): void {
 	const mTchickness = material.thickness ? material.thickness : 0;
 
 	const svgOptions: makerjs.exporter.ISVGRenderOptions = {
@@ -82,6 +82,6 @@ export function downloadBoxSVG(box: Box, material: Material, machine: Machine, u
  * @param boxes
  * @param material
  */
-export function downloadBoxesSVG(boxes: Box[], material: Material, machine: Machine, unit: string) {
+export function downloadBoxesSVG(boxes: Box[], material: Material, machine: Machine, unit: Unit) {
 	boxes.forEach(box => downloadBoxSVG(box, material, machine, unit));
 }

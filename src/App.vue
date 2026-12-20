@@ -7,7 +7,7 @@
 
 <style lang="scss">
 
-@import '~@oruga-ui/oruga-next/dist/oruga-full-vars.css';
+@import '@oruga-ui/oruga-next/dist/oruga-full-vars.css';
 
 :root {
     --color-primary:#A60D0D;

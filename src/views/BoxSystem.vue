@@ -127,7 +127,7 @@
 							<o-checkbox v-model="activeBox.backSide" variant="warning"> Backside </o-checkbox>
 						</o-field>
 						<o-button @click="downloadBoxSVG(activeBox, material, machine, unit)">Download SVGs of compartment</o-button>
-						<o-button @click="deleteBox(activeBox)">Delete Box</o-button>
+						<o-button @click="deleteBox()">Delete Box</o-button>
 				</div>
 			</div>
 
@@ -139,9 +139,9 @@
 </template>
 
 <script lang="ts">
-import { computed, ComputedRef, onMounted, reactive, ref, watch } from 'vue';
+import { computed, type ComputedRef, onMounted, type PropType, reactive, ref, watch } from 'vue';
 
-import { Box, Shelf, BoxDimensions, Material, isValidShelf, Machine } from '../logic/calculator';
+import { type Box, type Shelf, type BoxDimensions, type Material, isValidShelf, type Machine, type Unit } from '../logic/calculator';
 import { boxCoordinates } from '../logic/boxCoordinates';
 import {
 	createTestBox,
@@ -154,12 +154,11 @@ import {
 import { calculateGrid, resetGrid } from '../logic/boxGrid';
 import { downloadBoxSVG, downloadBoxesSVG, getSVG } from '../logic/svg';
 
-import GridStack from 'gridstack/dist/gridstack-h5.js';
 import 'gridstack/dist/gridstack.css';
 import 'gridstack/dist/gridstack-extra.css';
-import { GridStackOptions } from 'gridstack';
+import { type GridStackOptions } from 'gridstack';
 import { unitType } from 'makerjs';
-import { useStore } from 'vuex';
+import { useActiveBoxStore } from '@/store/activeBox';
 
 function createTestBoxes(shelf: Shelf, possibleUserBoxDimensions: BoxDimensions): Box[] {
 	return reactive<Array<Box>>([
@@ -247,16 +246,16 @@ export default {
 			required: true,
 		},
 		unit: {
-            type: String,
+            type: String as PropType<Unit>,
             default: 'Millimeter',
         },
 	},
 
 	setup(props) {
 
-		const store = useStore();
+		const store = useActiveBoxStore();
 
-		const activeBox = computed(() => store.state.activeBox);
+		const activeBox = computed(() => store.activeBox);
 		const basicBoxSteps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 		const userBoxSteps = [1, 2, 3, 4, 5];
 
@@ -288,14 +287,10 @@ export default {
 
 		const invalidBoxes = ref<Box[]>([]);
 
-		let grid: GridStack;
-
 		onMounted(() => {
 			mounted = true;
 
-			grid = GridStack.init(gridOptions(shelf, basicBox));
-
-			calculateGrid(grid, shelf, basicBox, userBoxes);
+			calculateGrid(gridOptions(shelf, basicBox), shelf, basicBox, userBoxes);
 		});
 
 		watch(shelf, () => {
@@ -327,8 +322,6 @@ export default {
 				if (!box.validDimensions) boxes.push(box);
 			});
 			invalidBoxes.value = boxes;
-
-			const gridButtons = (document.getElementsByClassName('griditem__button'));
 		});
 
 		function fillTestData(): void {
@@ -346,11 +339,12 @@ export default {
 
 		function deleteBox() {
 			const box = activeBox.value;
+			if (!box) return;
 			userBoxes = userBoxes.filter((b) => b.id !== box.id);
 			console.log(userBoxes);
 			resetGrid('grid');
 			calculateGrid(gridOptions(shelf, basicBox), shelf, basicBox, userBoxes);
-			store.commit('setActiveBox', undefined);
+			store.setActiveBox(undefined);
 		}
 
 		return {

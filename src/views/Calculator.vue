@@ -15,7 +15,7 @@
 import {reactive, ref} from 'vue';
 import BasicSettings from './BasicSettings.vue'
 import BoxSystem from './BoxSystem.vue'
-import { Material, machineTypes, machines, Machine} from '@/logic/calculator';
+import { type Material, machineTypes, machines, type Machine, type Unit } from '@/logic/calculator';
 import { unitType } from 'makerjs';
 
 export default {
@@ -26,7 +26,7 @@ export default {
 
     setup(){
 
-        const unit = ref<string>('Millimeter');
+        const unit = ref<Unit>('Millimeter');
 
         const machine = ref<Machine>(machines.LASERCUTTER);
 
@@ -43,7 +43,7 @@ export default {
             machine.value = m;
         }
 
-        function updateUnit(u: string): void {
+        function updateUnit(u: Unit): void {
             console.log(unit.value);
             unit.value = u;
         }
