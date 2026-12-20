@@ -10,14 +10,14 @@
 				<h2>Enter the dimensions of your shelf</h2>
 
 				<o-field :label="`Shelf Height:`">
-					<o-input type="number" v-model.number="shelf.height" min="0" oninput="validity.valid || (value = '')" />
+					<o-input type="number" step="any" v-model.number="shelf.height" min="0" oninput="validity.valid || (value = '')" />
 					<div class="afterSelectText">
 						{{ unitType[unit] }}
 					</div>
 				</o-field>
 
 				<o-field :label="`Shelf Width:`">
-					<o-input type="number" v-model.number="shelf.width" min="0" oninput="validity.valid || (value = '')" />
+					<o-input type="number" step="any" v-model.number="shelf.width" min="0" oninput="validity.valid || (value = '')" />
 					<div class="afterSelectText">
 						{{ unitType[unit] }}
 					</div>
@@ -26,6 +26,7 @@
 				<o-field :label="`Shelf Depth:`">
 					<o-input
 						type="number"
+						step="any"
 						v-model.number="shelf.depth"
 						useHtml5Validation
 						:max="machine.processingArea.longSide"
@@ -46,8 +47,8 @@
 					(this will define your smallest item size in the shelf Grid)
 				</h2>
 				<p>
-					You can define bigger boxes based on your basic compartment (the dimesnions of your basic box have to be a divider by the maximum
-					of the possible processable area of you machine)
+					You can define bigger boxes based on your basic compartment (the dimensions of your basic box have to divide the shelf evenly and
+					fit the maximum processing area of your machine)
 				</p>
 
 				<o-field class="basicBoxSelect" label="Basic compartment Height:">
@@ -125,7 +126,7 @@
 
 						<o-checkbox v-model="activeBox.connectorRight" variant="warning"> Connection to the right side </o-checkbox>
 					</o-field>
-					<h4>Choose if the compartment should have a backside(improves stability)</h4>
+					<h4>Choose if the compartment should have a back panel (improves stability)</h4>
 					<o-field>
 						<o-checkbox v-model="activeBox.backSide" variant="warning"> Backside </o-checkbox>
 					</o-field>
@@ -151,7 +152,7 @@ import {
 	createBoxToArray,
 	calculatePossibleBasicBoxDimensions,
 	calculatePossibleUserBoxDimensions,
-	updatBoxDimensions,
+	updateBoxDimensions,
 } from '../logic/box';
 import { calculateGrid, resetGrid } from '../logic/boxGrid';
 import { downloadBoxSVG, downloadBoxesSVG } from '../logic/svg';
@@ -299,9 +300,9 @@ export default {
 			}
 		});
 
-		watch(possibleUserBoxDimensions, (newBoxDimesnions) => {
+		watch(possibleUserBoxDimensions, (newBoxDimensions) => {
 			if (mounted) {
-				userBoxes.forEach((box) => updatBoxDimensions(box, newBoxDimesnions));
+				userBoxes.forEach((box) => updateBoxDimensions(box, newBoxDimensions));
 			}
 		});
 

@@ -23,6 +23,7 @@
     "@mdi/js": "^7.4.47",
     "@oruga-ui/oruga-next": "0.14.7",
     "@oruga-ui/theme-oruga": "0.10.0",
+    "fflate": "^0.8.4",
     "gridstack": "14.1.1",
     "makerjs": "^0.19.2",
     "pinia": "^4.1.1",

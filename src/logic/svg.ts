@@ -1,16 +1,9 @@
+import { strToU8, zipSync } from 'fflate';
 import makerjs from 'makerjs';
 import { unitType } from 'makerjs';
 
 import { type Box, type Material, Connector, type Machine, type Unit } from './calculator';
 import { boxCoordinates, Components } from './boxCoordinates';
-
-export interface DownloadSVG {
-	left: string;
-	right: string;
-	ground: string;
-	back: string;
-	connector: string;
-}
 
 /**
  * Function to create a SVG as string of a Component(Side) of a Box
@@ -18,6 +11,7 @@ export interface DownloadSVG {
  * @param box Box of the Component(Side)
  * @param material material that will be used to process
  * @param component component(Side) that should be given back as an SVG as a String
+ * @param unit unit of all dimensions, also used as the SVG's unit
  * @param svgOptions Optional render Options of the SVG see maker.js Docu
  */
 export function getSVG(
@@ -25,67 +19,73 @@ export function getSVG(
 	material: Material,
 	machine: Machine,
 	component: Components,
-	svgOptions?: makerjs.exporter.ISVGRenderOptions,
+	unit: Unit = 'Millimeter',
+	svgOptions: makerjs.exporter.ISVGRenderOptions = {},
 ): string {
-	return makerjs.exporter.toSVG(boxCoordinates(box, material, machine)[component], svgOptions);
+	return makerjs.exporter.toSVG(boxCoordinates(box, material, machine, unit)[component], { units: unitType[unit], ...svgOptions });
 }
 
 /**
- * Function to Download all box Components(Side) as SVG
- * @param box Box of the Components
- * @param material Material to be processed
+ * SVG files of one box: file name -> SVG content.
+ * Left side and ground are always needed; the other parts depend on connectors and back panel.
+ */
+export function boxSVGFiles(box: Box, material: Material, machine: Machine, unit: Unit): Record<string, string> {
+	const files: Record<string, string> = {
+		'left.svg': getSVG(box, material, machine, Components.leftSide, unit),
+		'ground.svg': getSVG(box, material, machine, Components.groundSide, unit),
+	};
+	if (box.connector === Connector.RIGHT || box.connector === Connector.BOTH)
+		files['right.svg'] = getSVG(box, material, machine, Components.rightSide, unit);
+	if (box.connector !== Connector.NONE) files['connector.svg'] = getSVG(box, material, machine, Components.connector, unit);
+	if (box.backSide) files['back.svg'] = getSVG(box, material, machine, Components.backSide, unit);
+	return files;
+}
+
+/**
+ * Name of a box usable as file or folder name, e.g. `Books 200x600`
+ */
+export function boxFileName(box: Box): string {
+	const label = box.content.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'compartment';
+	return `${label} ${box.height}x${box.width}`;
+}
+
+/**
+ * ZIP with the SVG files of all boxes, one numbered folder per box so that
+ * equal boxes do not overwrite each other
+ */
+export function boxesZip(boxes: Box[], material: Material, machine: Machine, unit: Unit): Uint8Array {
+	const digits = String(boxes.length).length;
+	const tree: Record<string, Record<string, Uint8Array>> = {};
+	boxes.forEach((box, index) => {
+		const folder = `${String(index + 1).padStart(digits, '0')} ${boxFileName(box)}`;
+		tree[folder] = Object.fromEntries(Object.entries(boxSVGFiles(box, material, machine, unit)).map(([name, svg]) => [name, strToU8(svg)]));
+	});
+	return zipSync(tree);
+}
+
+function saveFile(data: BlobPart, type: string, fileName: string): void {
+	const url = URL.createObjectURL(new Blob([data], { type }));
+	const a = document.createElement('a');
+	a.href = url;
+	a.download = fileName;
+	document.body.appendChild(a);
+	a.click();
+	document.body.removeChild(a);
+	setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/**
+ * Downloads the SVGs of one box as a ZIP file
  */
 export function downloadBoxSVG(box: Box, material: Material, machine: Machine, unit: Unit): void {
-	const mTchickness = material.thickness ? material.thickness : 0;
-
-	const svgOptions: makerjs.exporter.ISVGRenderOptions = {
-		// strokeWidth: '0.1',
-		units: unitType[unit],
-	};
-	const svgOptionsGround: makerjs.exporter.ISVGRenderOptions = {
-		// strokeWidth: '0.1',
-		units: unitType[unit],
-	};
-	const svgOptionsConnector: makerjs.exporter.ISVGRenderOptions = {
-		// strokeWidth: '0.1',
-		origin: [0, mTchickness * 8],
-		units: unitType[unit],
-	};
-	const downloadSVGs: DownloadSVG = {
-		left: getSVG(box, material, machine, Components.leftSide, svgOptions),
-		right: '',
-		ground: getSVG(box, material, machine, Components.groundSide, svgOptionsGround),
-		back: '',
-		connector: '',
-	};
-
-	if (box.connector === Connector.RIGHT || box.connector === Connector.BOTH)
-		downloadSVGs.right = getSVG(box, material, machine, Components.rightSide, svgOptions);
-	if (box.connector !== Connector.NONE) downloadSVGs.connector = getSVG(box, material, machine, Components.connector, svgOptionsConnector);
-	if (box.backSide) downloadSVGs.back = getSVG(box, material, machine, Components.backSide, svgOptions);
-
-	(Object.keys(downloadSVGs) as Array<keyof typeof downloadSVGs>).forEach((key) => {
-		const element: string = downloadSVGs[key];
-		if (element.length <= 0) return;
-
-		// console.log(element);
-
-		const a = document.createElement('a');
-		a.href = 'data:image/svg; base64, ' + btoa(unescape(encodeURIComponent(element)));
-		a.download = `${box.content}(${box.height}X${box.width})-${key}.svg`;
-		// a.setAttribute('target', '_blank');
-		document.body.appendChild(a);
-		a.click();
-		document.body.removeChild(a);
-	});
+	const files = Object.fromEntries(Object.entries(boxSVGFiles(box, material, machine, unit)).map(([name, svg]) => [name, strToU8(svg)]));
+	saveFile(zipSync(files) as Uint8Array<ArrayBuffer>, 'application/zip', `${boxFileName(box)}.zip`);
 }
 
 /**
- * Function to download all SVGs of an Boxes Array
- *
- * @param boxes
- * @param material
+ * Downloads the SVGs of all boxes as one ZIP file
  */
-export function downloadBoxesSVG(boxes: Box[], material: Material, machine: Machine, unit: Unit) {
-	boxes.forEach((box) => downloadBoxSVG(box, material, machine, unit));
+export function downloadBoxesSVG(boxes: Box[], material: Material, machine: Machine, unit: Unit): void {
+	if (boxes.length === 0) return;
+	saveFile(boxesZip(boxes, material, machine, unit) as Uint8Array<ArrayBuffer>, 'application/zip', 'shelf.zip');
 }

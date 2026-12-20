@@ -14,7 +14,7 @@ import { type BoxDimensions, Connector, type Machine, type Shelf } from './calcu
 const machine: Machine = {
 	name: 'Lasercutter',
 	processingArea: { longSide: 3000, shortSide: 2000 },
-	tolerance: 3,
+	kerf: 0.2,
 };
 const shelf: Shelf = { height: 2000, width: 3000, depth: 400 };
 const basicBoxSteps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -28,9 +28,9 @@ const userDimensions: BoxDimensions = {
 
 describe('calculatePossibleBasicBoxDimensions', () => {
 	it('offers the even divisions of the shelf that fit the short side', () => {
-		// the depth fits the long side, so heights and widths must fit the short side (2000 + 3)
+		// the depth fits the long side, so heights and widths plus kerf must fit the short side (2000)
 		expect(calculatePossibleBasicBoxDimensions(shelf, machine, basicBoxSteps)).toEqual({
-			heights: [200, 250, 400, 500, 1000, 2000],
+			heights: [200, 250, 400, 500, 1000],
 			widths: [300, 375, 500, 600, 750, 1000, 1500],
 			depth: 400,
 		});
@@ -126,5 +126,13 @@ describe('grid changes', () => {
 		updateBoxSize([box], { id: box.id, x: 0, y: 0, w: 6, h: 1 });
 
 		expect([box.height, box.width]).toEqual([200, 300]);
+	});
+});
+
+describe('box ids', () => {
+	it('gives every box its own id', () => {
+		const dims = { heights: [200], widths: [300], depth: 400 };
+		const ids = new Set(Array.from({ length: 1000 }, () => createBox(shelf, dims).id));
+		expect(ids.size).toBe(1000);
 	});
 });
