@@ -2,7 +2,7 @@ import makerjs, { type IModel, type IModelMap, type IPathLine, type IPathMap } f
 import { type Box, type Material, Connector, type Machine, machines } from './calculator';
 
 /**
- * Enum for the different Coordninate Components of a Box
+ * Enum for the different Coordinate Components of a Box
  */
 export enum Components {
 	leftSide = 'leftSide',
@@ -31,14 +31,14 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 	let boxWidth = box.width;
 	let boxDepth = box.depth;
 
-	// if the machine has a tolerance adjust box dimensions
-	if (machine.tolerance && machine.tolerance > 0) {
-		boxHeight = box.height + machine.tolerance / 2;
-		boxWidth = box.width + machine.tolerance / 2;
-		boxDepth = box.depth + machine.tolerance / 2;
+	// if the machine has a kerf adjust box dimensions
+	if (machine.kerf && machine.kerf > 0) {
+		boxHeight = box.height + machine.kerf / 2;
+		boxWidth = box.width + machine.kerf / 2;
+		boxDepth = box.depth + machine.kerf / 2;
 	}
 
-	const mTchickness = material.thickness ? material.thickness : 0;
+	const materialThickness = material.thickness ? material.thickness : 0;
 	const boxTenonSize = 10;
 	const boxPositiveTenons = 2;
 	const boxNegativeTenons = boxPositiveTenons + 1;
@@ -46,14 +46,14 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 
 	const slotOffSetEdgeX = 20;
 	const slotOffSetEdgeY = 10 + boxTenonSize;
-	const slotHeight = mTchickness;
+	const slotHeight = materialThickness;
 	const slotWidth = boxDepth / boxTenonsSum;
 
 	const connectorTenonWidth = slotWidth;
-	const connectorTenonLength = mTchickness * 2;
+	const connectorTenonLength = materialThickness * 2;
 
 	const backTenonWidth = boxHeight / boxTenonsSum;
-	const backTenonLength = mTchickness;
+	const backTenonLength = materialThickness;
 	const backTenonOffSetEdgeY = slotOffSetEdgeY + slotHeight;
 
 	/**
@@ -262,7 +262,7 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 	}
 
 	/**
-	 * Function to create the Coordinates of the Connector Component of a Box based on the size of the dimsnions of a tenon
+	 * Function to create the Coordinates of the Connector Component of a Box based on the size of the dimensions of a tenon
 	 *
 	 * @param tenonWidth width of a tenon
 	 * @param tenonLength height of a tenon
@@ -270,11 +270,11 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 	function connector(tenonWidth: number, tenonLength: number): IModel {
 		const connectorPaths: IPathMap = {
 			bottom: new makerjs.paths.Line([0, 0], [tenonWidth, 0]),
-			rigth1: new makerjs.paths.Line([tenonWidth, 0], [tenonWidth, tenonLength]),
+			right1: new makerjs.paths.Line([tenonWidth, 0], [tenonWidth, tenonLength]),
 			right2: new makerjs.paths.Line([tenonWidth, tenonLength], [(tenonWidth / 4) * 3, tenonLength]),
 			right3: new makerjs.paths.Line([(tenonWidth / 4) * 3, tenonLength], [(tenonWidth / 4) * 3, tenonLength + tenonLength / 2]),
 			right4: new makerjs.paths.Line([(tenonWidth / 4) * 3, tenonLength + tenonLength / 2], [tenonWidth, tenonLength + tenonLength / 2]),
-			rigth5: new makerjs.paths.Line([tenonWidth, tenonLength + tenonLength / 2], [tenonWidth, tenonLength * 2 + tenonLength / 2]),
+			right5: new makerjs.paths.Line([tenonWidth, tenonLength + tenonLength / 2], [tenonWidth, tenonLength * 2 + tenonLength / 2]),
 			right6: new makerjs.paths.Line(
 				[tenonWidth, tenonLength * 2 + tenonLength / 2],
 				[(tenonWidth / 4) * 3, tenonLength * 2 + tenonLength / 2],
@@ -300,7 +300,7 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 
 		// if machine is from type CNC (future: if a machine needs dogbones)
 		if (machine.name === machines.CNC.name) {
-			const connedctorDogBones: IPathMap = {
+			const connectorDogBones: IPathMap = {
 				dogboneRight1: makerjs.path.dogbone(connectorPaths.right2 as IPathLine, connectorPaths.right3 as IPathLine, dogboneRadius),
 				dogboneRight2: makerjs.path.dogbone(connectorPaths.right3 as IPathLine, connectorPaths.right4 as IPathLine, dogboneRadius),
 				dogboneRight3: makerjs.path.dogbone(connectorPaths.right6 as IPathLine, connectorPaths.right7 as IPathLine, dogboneRadius),
@@ -312,7 +312,7 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 				dogboneLeft4: makerjs.path.dogbone(connectorPaths.left7 as IPathLine, connectorPaths.left8 as IPathLine, dogboneRadius),
 			};
 
-			c.paths = { ...c.paths, ...connedctorDogBones };
+			c.paths = { ...c.paths, ...connectorDogBones };
 		}
 
 		return c;
@@ -321,7 +321,7 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 	/**
 	 * Function to create the Coordinates of a ground Component of the Box, includes top & bottom Component
 	 *
-	 * @param box Box of wich the Component should be created for
+	 * @param box Box for which the Component should be created for
 	 * @param material Material of the Box
 	 * @param tenonWidth width of the Tenons of the Box
 	 * @param offSetEdgeX offSet on the X-Axis of the Tenons to the Outer Edge
@@ -336,8 +336,8 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine): 
 		connectorTenonWidth: number,
 		connectorTenonLength: number,
 	): IModel {
-		const mTchickness = material.thickness ? material.thickness : 0;
-		const tenonLength = mTchickness;
+		const materialThickness = material.thickness ? material.thickness : 0;
+		const tenonLength = materialThickness;
 		// const sideTenonWidth = slotWidth;
 		const connector = box.connector;
 

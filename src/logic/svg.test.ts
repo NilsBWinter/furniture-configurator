@@ -10,7 +10,7 @@ const material: Material = { type: 'wood', thickness: 20 };
 const lasercutter: Machine = {
 	name: 'Lasercutter',
 	processingArea: { longSide: 3000, shortSide: 2000 },
-	tolerance: 3,
+	kerf: 3,
 };
 const cnc: Machine = {
 	name: 'CNC-Mill',

@@ -15,7 +15,7 @@ import {
 /**
  * Function to create a new Box fitting to the shelf giving the smallest possible box Dimensions
  *
- * @param shelf shelf in wich the box should be belong
+ * @param shelf shelf the box belongs to
  * @param possibleBoxDimensions possible Dimensions for Boxes of the shelf to be compatible witch each other
  */
 export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
@@ -70,7 +70,7 @@ export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
 
 /**
  * Function to create a Testbox to test the functionality & Grid
- * @param shelf shelf in wich the box should be belong
+ * @param shelf shelf the box belongs to
  * @param possibleBoxDimensions possible Dimensions for Boxes of the shelf to be compatible witch each other
  * @param gridX GridX Position
  * @param gridY GridY Position
@@ -93,7 +93,7 @@ export function createTestBox(shelf: Shelf, possibleBoxDimensions: BoxDimensions
  * Function to create a new Box into the given Box Array
  *
  * @param boxes Boxes Array to push the Box in
- * @param shelf Shelf to wich the Boxes Array belongs
+ * @param shelf Shelf the boxes array belongs to
  * @param possibleBoxDimensions possible Box Dimensions of the Shelf
  */
 export function createBoxToArray(boxes: Box[], shelf: Shelf, possibleBoxDimensions: BoxDimensions): void {
@@ -167,8 +167,8 @@ export function calculatePossibleUserBoxDimensions(shelf: Shelf, processingArea:
 	};
 }
 
-export function updatBoxDimensions(box: Box, newBoxDimesnions: BoxDimensions): void {
-	box.possibleBoxDimensions = newBoxDimesnions;
+export function updateBoxDimensions(box: Box, newBoxDimensions: BoxDimensions): void {
+	box.possibleBoxDimensions = newBoxDimensions;
 }
 
 export function boxDimensionValid(box: Box, boxDimensions: BoxDimensions): boolean {

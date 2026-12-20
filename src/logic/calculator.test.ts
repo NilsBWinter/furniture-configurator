@@ -14,7 +14,7 @@ import {
 const machine: Machine = {
 	name: 'Lasercutter',
 	processingArea: { longSide: 3000, shortSide: 2000 },
-	tolerance: 3,
+	kerf: 3,
 };
 const shelf: Shelf = { height: 2000, width: 3000, depth: 400 };
 
@@ -31,7 +31,7 @@ describe('isValidShelf', () => {
 		expect(isValidShelf(shelf, { name: 'empty', processingArea: {} })).toBe(false);
 	});
 
-	it('allows the depth to exceed the long side by the tolerance', () => {
+	it('allows the depth to exceed the long side by the kerf', () => {
 		expect(isValidShelf({ ...shelf, depth: 3003 }, machine)).toBe(true);
 		expect(isValidShelf({ ...shelf, depth: 3004 }, machine)).toBe(false);
 	});
@@ -45,7 +45,7 @@ describe('height and width checks', () => {
 		expect(isValidShortWidth(shelf, machine, 700)).toBe(false);
 	});
 
-	it('limit the size to the processing area plus tolerance', () => {
+	it('limit the size to the processing area plus kerf', () => {
 		// 3000 divides the 3000 shelf width, but only fits the long side
 		expect(isValidLongWidth(shelf, machine, 3000)).toBe(true);
 		expect(isValidShortWidth(shelf, machine, 3000)).toBe(false);

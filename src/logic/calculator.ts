@@ -19,7 +19,7 @@ export enum machineTypes {
 export interface Machine {
 	name: string;
 	processingArea: ProcessingArea;
-	tolerance?: number;
+	kerf?: number;
 	dogboneRadius?: number;
 }
 
@@ -31,7 +31,7 @@ export type MachineTypeDefinition = {
 };
 
 /**
- * Const hollding the supported machine types
+ * Const holding the supported machine types
  */
 export const machines: MachineTypeDefinition = {
 	[machineTypes.LASERCUTTER]: {
@@ -54,7 +54,7 @@ export interface Material {
 }
 
 /**
- * Interface for the Maximum possible Proccings Area
+ * Interface for the maximum possible processing area
  */
 export interface ProcessingArea {
 	longSide?: number;
@@ -62,12 +62,12 @@ export interface ProcessingArea {
 }
 
 /**
- * Inteface of a Box of the Shelf
+ * Interface of a Box of the Shelf
  *
  * @param x gridposition x-Axis
  * @param y gridposition y-Axis
- * @param w dimensio width in Grid
- * @param h dimensio height in Grid
+ * @param w dimension width in Grid
+ * @param h dimension height in Grid
  * @param minW min width Dimension for Grid
  * @param maxW max width Dimension for Grid
  * @param minH min height Dimension for Grid
@@ -134,73 +134,73 @@ export interface BoxDimensions {
 }
 
 export function isValidShelf(shelf: Shelf, machine: Machine): boolean {
-	const tolerance = machine.tolerance ? machine.tolerance : 0;
+	const kerf = machine.kerf ? machine.kerf : 0;
 	if (typeof machine.processingArea.longSide === 'undefined') return false;
 	else
 		return (
 			typeof shelf.height === 'number' &&
 			typeof shelf.width === 'number' &&
 			typeof shelf.depth === 'number' &&
-			shelf.depth <= machine.processingArea.longSide + tolerance
+			shelf.depth <= machine.processingArea.longSide + kerf
 		);
 }
 
 export function isValidLongHeight(shelf: Shelf, machine: Machine, height: number): boolean {
-	const tolerance = machine.tolerance ? machine.tolerance : 0;
+	const kerf = machine.kerf ? machine.kerf : 0;
 	return (
 		typeof shelf.height !== 'undefined' &&
 		typeof machine.processingArea.longSide !== 'undefined' &&
 		shelf.height % height === 0 &&
-		height <= machine.processingArea.longSide + tolerance
+		height <= machine.processingArea.longSide + kerf
 	);
 }
 
 export function isValidShortHeight(shelf: Shelf, machine: Machine, height: number): boolean {
-	const tolerance = machine.tolerance ? machine.tolerance : 0;
+	const kerf = machine.kerf ? machine.kerf : 0;
 	return (
 		typeof shelf.height !== 'undefined' &&
 		typeof machine.processingArea.shortSide !== 'undefined' &&
 		shelf.height % height === 0 &&
-		height <= machine.processingArea.shortSide + tolerance
+		height <= machine.processingArea.shortSide + kerf
 	);
 }
 
 export function isValidLongWidth(shelf: Shelf, machine: Machine, width: number): boolean {
-	const tolerance = machine.tolerance ? machine.tolerance : 0;
+	const kerf = machine.kerf ? machine.kerf : 0;
 	return (
 		typeof shelf.width !== 'undefined' &&
 		typeof machine.processingArea.longSide !== 'undefined' &&
 		shelf.width % width === 0 &&
-		width <= machine.processingArea.longSide + tolerance
+		width <= machine.processingArea.longSide + kerf
 	);
 }
 
 export function isValidShortWidth(shelf: Shelf, machine: Machine, width: number): boolean {
-	const tolerance = machine.tolerance ? machine.tolerance : 0;
+	const kerf = machine.kerf ? machine.kerf : 0;
 	return (
 		typeof shelf.width !== 'undefined' &&
 		typeof machine.processingArea.shortSide !== 'undefined' &&
 		shelf.width % width === 0 &&
-		width <= machine.processingArea.shortSide + tolerance
+		width <= machine.processingArea.shortSide + kerf
 	);
 }
 
 export function isValidLongDepth(shelf: Shelf, machine: Machine, depth: number): boolean {
-	const tolerance = machine.tolerance ? machine.tolerance : 0;
+	const kerf = machine.kerf ? machine.kerf : 0;
 	return (
 		typeof machine.processingArea.longSide !== 'undefined' &&
 		depth === shelf.depth &&
-		depth <= machine.processingArea.longSide + tolerance &&
+		depth <= machine.processingArea.longSide + kerf &&
 		depth >= 0
 	);
 }
 
 export function isValidShortDepth(shelf: Shelf, machine: Machine, depth: number): boolean {
-	const tolerance = machine.tolerance ? machine.tolerance : 0;
+	const kerf = machine.kerf ? machine.kerf : 0;
 	return (
 		typeof machine.processingArea.shortSide !== 'undefined' &&
 		depth === shelf.depth &&
-		depth <= machine.processingArea.shortSide + tolerance &&
+		depth <= machine.processingArea.shortSide + kerf &&
 		depth >= 0
 	);
 }

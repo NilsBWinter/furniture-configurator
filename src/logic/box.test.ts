@@ -14,7 +14,7 @@ import { type BoxDimensions, Connector, type Machine, type Shelf } from './calcu
 const machine: Machine = {
 	name: 'Lasercutter',
 	processingArea: { longSide: 3000, shortSide: 2000 },
-	tolerance: 3,
+	kerf: 3,
 };
 const shelf: Shelf = { height: 2000, width: 3000, depth: 400 };
 const basicBoxSteps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];

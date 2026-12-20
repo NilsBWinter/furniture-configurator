@@ -36,7 +36,7 @@ export function getSVG(
  * @param material Material to be processed
  */
 export function downloadBoxSVG(box: Box, material: Material, machine: Machine, unit: Unit): void {
-	const mTchickness = material.thickness ? material.thickness : 0;
+	const materialThickness = material.thickness ? material.thickness : 0;
 
 	const svgOptions: makerjs.exporter.ISVGRenderOptions = {
 		// strokeWidth: '0.1',
@@ -48,7 +48,7 @@ export function downloadBoxSVG(box: Box, material: Material, machine: Machine, u
 	};
 	const svgOptionsConnector: makerjs.exporter.ISVGRenderOptions = {
 		// strokeWidth: '0.1',
-		origin: [0, mTchickness * 8],
+		origin: [0, materialThickness * 8],
 		units: unitType[unit],
 	};
 	const downloadSVGs: DownloadSVG = {
