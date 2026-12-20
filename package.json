@@ -14,8 +14,7 @@
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write src/",
-    "postinstall": "patch-package"
+    "format": "prettier --write src/"
   },
   "dependencies": {
     "@mdi/js": "^5.9.55",
@@ -36,7 +35,6 @@
     "eslint": "^10.17.0",
     "eslint-plugin-vue": "^10.13.0",
     "jiti": "^2.7.0",
-    "patch-package": "^8.0.1",
     "prettier": "^3.10.3",
     "sass": "^1.109.0",
     "typescript": "~6.0",
@@ -44,5 +42,9 @@
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",
     "vue-tsc": "^3.4.3"
-  }
+  },
+  "patchedDependencies": {
+    "@oruga-ui/oruga-next@0.4.8": "patches/@oruga-ui%2Foruga-next@0.4.8.patch"
+  },
+  "packageManager": "bun@1.5.0"
 }

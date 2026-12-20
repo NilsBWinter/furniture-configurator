@@ -1,7 +1,7 @@
-diff --git a/node_modules/@oruga-ui/oruga-next/dist/cjs/MatchMediaMixin-f86285f0.js b/node_modules/@oruga-ui/oruga-next/dist/cjs/MatchMediaMixin-f86285f0.js
-index 431b427..b85c7ed 100644
---- a/node_modules/@oruga-ui/oruga-next/dist/cjs/MatchMediaMixin-f86285f0.js
-+++ b/node_modules/@oruga-ui/oruga-next/dist/cjs/MatchMediaMixin-f86285f0.js
+diff --git a/dist/cjs/MatchMediaMixin-f86285f0.js b/dist/cjs/MatchMediaMixin-f86285f0.js
+index 431b427a86fbfa5c88fd5d2309b6ecfefdfa2e1e..b85c7edbe667af80778ab89f461b07cf27206ee9 100644
+--- a/dist/cjs/MatchMediaMixin-f86285f0.js
++++ b/dist/cjs/MatchMediaMixin-f86285f0.js
 @@ -13,7 +13,7 @@ var MatchMediaMixin = vue.defineComponent({
      },
      data() {
@@ -30,10 +30,10 @@ index 431b427..b85c7ed 100644
          }
      }
  });
-diff --git a/node_modules/@oruga-ui/oruga-next/dist/esm/MatchMediaMixin-651dc617.js b/node_modules/@oruga-ui/oruga-next/dist/esm/MatchMediaMixin-651dc617.js
-index 22b89bb..d41d404 100644
---- a/node_modules/@oruga-ui/oruga-next/dist/esm/MatchMediaMixin-651dc617.js
-+++ b/node_modules/@oruga-ui/oruga-next/dist/esm/MatchMediaMixin-651dc617.js
+diff --git a/dist/esm/MatchMediaMixin-651dc617.js b/dist/esm/MatchMediaMixin-651dc617.js
+index 22b89bb268228176b8186053a8ccd39b737ebef8..d41d40420b2e6019e7042c05cb1969b341e1d15e 100644
+--- a/dist/esm/MatchMediaMixin-651dc617.js
++++ b/dist/esm/MatchMediaMixin-651dc617.js
 @@ -11,7 +11,7 @@ var MatchMediaMixin = defineComponent({
      },
      data() {
@@ -62,10 +62,10 @@ index 22b89bb..d41d404 100644
          }
      }
  });
-diff --git a/node_modules/@oruga-ui/oruga-next/src/utils/MatchMediaMixin.ts b/node_modules/@oruga-ui/oruga-next/src/utils/MatchMediaMixin.ts
-index 247e832..7c781ab 100644
---- a/node_modules/@oruga-ui/oruga-next/src/utils/MatchMediaMixin.ts
-+++ b/node_modules/@oruga-ui/oruga-next/src/utils/MatchMediaMixin.ts
+diff --git a/src/utils/MatchMediaMixin.ts b/src/utils/MatchMediaMixin.ts
+index 247e8324b05e1d14794f437a131e22d39f1bb7e3..7c781ab6a57627cb17cc99a2d307519954accad5 100644
+--- a/src/utils/MatchMediaMixin.ts
++++ b/src/utils/MatchMediaMixin.ts
 @@ -11,7 +11,7 @@ export default defineComponent({
      },
      data() {
