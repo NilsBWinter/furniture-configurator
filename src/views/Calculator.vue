@@ -15,8 +15,7 @@
 import {reactive, ref} from 'vue';
 import BasicSettings from './BasicSettings.vue'
 import BoxSystem from './BoxSystem.vue'
-import { type Material, machineTypes, machines, type Machine, type Unit } from '@/logic/calculator';
-import { unitType } from 'makerjs';
+import { type Material, machines, type Machine, type Unit } from '@/logic/calculator';
 
 export default {
     components: {
@@ -30,13 +29,14 @@ export default {
 
         const machine = ref<Machine>(machines.LASERCUTTER);
 
-        let material = reactive<Material>({
+        const material = reactive<Material>({
             thickness: undefined,
             type: undefined,
         });
 
         function updateMaterial(m: Material): void {
-            material = m;
+            // update in place: the child components hold a reference to this object
+            Object.assign(material, m);
         }
 
         function updateMachine(m: Machine): void {
@@ -44,17 +44,13 @@ export default {
         }
 
         function updateUnit(u: Unit): void {
-            console.log(unit.value);
             unit.value = u;
         }
 
         return {
             material,
             unit,
-            unitType,
-            machineTypes,
             machine,
-            machines,
 
             // Functions
             updateMaterial,

@@ -61,20 +61,6 @@ export interface ProcessingArea {
 	shortSide?: number;
 }
 
-// export function isProcessingArea(obj: unknown): obj is ProcessingArea {
-//     return (
-//         typeof obj === "object" &&
-//         obj !== null &&
-//         Object.hasKey(obj, "longSide") &&
-//         typeof obj.longSide === "number" &&
-//         Object.hasKey(obj, "shortSide") &&
-//         typeof obj.shortSide === "number" &&
-
-//         obj.longSide <= obj.shortSide
-
-//     );
-// }
-
 /**
  * Inteface of a Box of the Shelf
  *

@@ -6,12 +6,6 @@ const routes: Array<RouteRecordRaw> = [
 		name: 'Calculator',
 		component: () => import('../views/Calculator.vue'),
 	},
-	{
-		path: '/about',
-		name: 'About',
-		// route level code-splitting: lazy-loaded when the route is visited
-		component: () => import('../views/About.vue'),
-	},
 ];
 
 const router = createRouter({

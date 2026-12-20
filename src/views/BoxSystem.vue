@@ -78,7 +78,6 @@
 			<o-button @click="createBoxToArray(userBoxes, shelf, possibleUserBoxDimensions)">Add compartment</o-button>
 			<o-button @click="fillTestBoxes">Add Example compartments</o-button>
 			<o-button @click="deleteAllBoxes()">Delete all compartments</o-button>
-			<p>{{ info }}</p>
 			<div v-if="invalidBoxes.length > 0">You have {{ invalidBoxes.length }} invalid compartments</div>
 			<div id="grid">
 				<div class="grid-stack"></div>
@@ -142,7 +141,6 @@
 import { computed, type ComputedRef, onMounted, type PropType, reactive, ref, watch } from 'vue';
 
 import { type Box, type Shelf, type BoxDimensions, type Material, isValidShelf, type Machine, type Unit } from '../logic/calculator';
-import { boxCoordinates } from '../logic/boxCoordinates';
 import {
 	createTestBox,
 	createBox,
@@ -152,7 +150,7 @@ import {
 	updatBoxDimensions,
 } from '../logic/box';
 import { calculateGrid, resetGrid } from '../logic/boxGrid';
-import { downloadBoxSVG, downloadBoxesSVG, getSVG } from '../logic/svg';
+import { downloadBoxSVG, downloadBoxesSVG } from '../logic/svg';
 
 import 'gridstack/dist/gridstack.css';
 import { type GridStackOptions } from 'gridstack';
@@ -257,8 +255,6 @@ export default {
 		const basicBoxSteps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 		const userBoxSteps = [1, 2, 3, 4, 5];
 
-		const materialRef = ref<Material>(props.material);
-
 		const machine = reactive<Machine>(props.machine);
 
 		let mounted = false;
@@ -266,8 +262,6 @@ export default {
 		const shelf = reactive<Shelf>({});
 
 		const userBoxes = reactive<Box[]>([]);
-
-		const gridItemButtons = computed(() => document.getElementsByClassName('gridItem__button'));
 
 		const possibleBasicBoxDimensions = computed(
 			(): BoxDimensions => calculatePossibleBasicBoxDimensions(shelf, machine, basicBoxSteps),
@@ -278,10 +272,6 @@ export default {
 		const possibleUserBoxDimensions: ComputedRef<BoxDimensions> = computed(
 			(): BoxDimensions => calculatePossibleUserBoxDimensions(shelf, machine.processingArea, basicBox, userBoxSteps),
 		);
-
-		// const userBoxes = reactive<Box[]>(createTestBoxes(shelf, possibleUserBoxDimensions));
-
-		const info = ref('');
 
 		const invalidBoxes = ref<Box[]>([]);
 
@@ -353,22 +343,15 @@ export default {
 		return {
 			shelf,
 			basicBox,
-			possibleBasicBoxDimensions,
 			userBoxes,
 			possibleUserBoxDimensions,
 			downloadBoxSVG,
 			downloadBoxesSVG,
-			boxCoordinates,
-			materialRef,
 			invalidBoxes,
-			info,
 			unitType,
 			activeBox,
-			gridItemButtons,
 
 			// Functions
-			createBox,
-			getSVG,
 			createBoxToArray,
 			fillTestData,
 			fillTestBoxes,

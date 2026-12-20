@@ -4,9 +4,6 @@ const version = __APP_VERSION__;
 
 <template>
   <router-view/>
-  <div id="nav">
-    <!-- <router-link to="/about">About</router-link> -->
-  </div>
   <footer class="app-footer">v{{ version }}</footer>
 </template>
 
@@ -26,19 +23,6 @@ const version = __APP_VERSION__;
   -moz-osx-font-smoothing: grayscale;
   text-align: center;
   color: #2c3e50;
-}
-
-#nav {
-  padding: 30px;
-
-  a {
-    font-weight: bold;
-    color: #2c3e50;
-
-    &.router-link-exact-active {
-      color: #42b983;
-    }
-  }
 }
 
 // Oruga theme (@oruga-ui/theme-oruga) colours, mapped to the app palette.
@@ -117,7 +101,7 @@ option {
 }
 
 .app-footer {
-  padding: 0 0 16px;
+  padding: 30px 0 16px;
   font-size: 0.75rem;
   color: var(--color-background);
   opacity: 0.8;
