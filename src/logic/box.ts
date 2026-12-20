@@ -35,38 +35,38 @@ export function createBox(shelf: Shelf, boxDimensions: BoxDimensions): Box {
 		y: 0,
 
 		get w() {
-			return box.possibleBoxDimensions.widths.indexOf(box.width) + 1;
+			return this.possibleBoxDimensions.widths.indexOf(this.width) + 1;
 		},
 		get h() {
-			return box.possibleBoxDimensions.heights.indexOf(box.height) + 1;
+			return this.possibleBoxDimensions.heights.indexOf(this.height) + 1;
 		},
 		minW: 1,
 		minH: 1,
 		get maxW() {
-			return box.possibleBoxDimensions.widths.length;
+			return this.possibleBoxDimensions.widths.length;
 		},
 		get maxH() {
-			return box.possibleBoxDimensions.heights.length;
+			return this.possibleBoxDimensions.heights.length;
 		},
 
 		connectorLeft: false,
 		connectorRight: false,
 
 		get connector(): Connector {
-			if (box.connectorLeft && box.connectorRight) return Connector.BOTH;
-			if (box.connectorLeft) return Connector.LEFT;
-			if (box.connectorRight) return Connector.RIGHT;
+			if (this.connectorLeft && this.connectorRight) return Connector.BOTH;
+			if (this.connectorLeft) return Connector.LEFT;
+			if (this.connectorRight) return Connector.RIGHT;
 			else return Connector.NONE;
 		},
 
 		backSide: false,
 
 		get content() {
-			return `Compartment ${box.h}.${box.w}`;
+			return `Compartment ${this.h}.${this.w}`;
 		},
 
 		get validDimensions() {
-			return boxDimensionValid(box, box.possibleBoxDimensions);
+			return boxDimensionValid(box, this.possibleBoxDimensions);
 		},
 	};
 	return box;

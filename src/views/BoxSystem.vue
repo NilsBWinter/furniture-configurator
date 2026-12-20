@@ -95,7 +95,10 @@
 
 			<div class="container--atom">
 				<div class="container--atom__inner">
-					<h3>Compartment {{ activeBox.h }}.{{ activeBox.w }} Height:{{ activeBox.height }} Width:{{ activeBox.width }}</h3>
+					<h3>
+						Compartment {{ compartmentLabel(compartmentNumbers.get(activeBox.id) ?? 0) }}: {{ activeBox.height }} × {{ activeBox.width }}
+						{{ unitType[unit] }}
+					</h3>
 
 					<h4>Configure the height and width of the compartment</h4>
 
@@ -130,7 +133,7 @@
 					<o-field>
 						<o-checkbox v-model="activeBox.backSide" variant="warning"> Backside </o-checkbox>
 					</o-field>
-					<o-button @click="downloadBoxSVG(activeBox, material, machine, unit)">Download SVGs of compartment</o-button>
+					<o-button @click="downloadBoxSVG(activeBox, userBoxes, material, machine, unit)">Download SVGs of compartment</o-button>
 					<o-button @click="deleteBox()">Delete Box</o-button>
 				</div>
 			</div>
@@ -143,12 +146,12 @@
 </template>
 
 <script lang="ts">
-import { computed, type ComputedRef, onMounted, type PropType, reactive, ref, watch } from 'vue';
+import { computed, type ComputedRef, onMounted, reactive, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
 
-import { type Box, type Shelf, type BoxDimensions, type Material, isValidShelf, type Machine, type Unit } from '../logic/calculator';
+import { type Box, type Shelf, type BoxDimensions, isValidShelf } from '../logic/calculator';
 import {
 	createTestBox,
-	createBox,
 	createBoxToArray,
 	calculatePossibleBasicBoxDimensions,
 	calculatePossibleUserBoxDimensions,
@@ -161,6 +164,8 @@ import 'gridstack/dist/gridstack.css';
 import { type GridStackOptions } from 'gridstack';
 import { unitType } from 'makerjs';
 import { useActiveBoxStore } from '@/store/activeBox';
+import { useProjectStore } from '@/store/project';
+import { compartmentLabel, numberCompartments } from '@/logic/shelf';
 
 function createTestBoxes(shelf: Shelf, possibleUserBoxDimensions: BoxDimensions): Box[] {
 	return reactive<Array<Box>>([
@@ -237,43 +242,31 @@ function gridOptions(shelf: Shelf, basicBox: Box): GridStackOptions {
 export default {
 	name: 'BoxSystem',
 
-	props: {
-		machine: {
-			type: Object as () => Machine,
-			required: true,
-		},
-		material: {
-			type: Object as () => Material,
-			required: true,
-		},
-		unit: {
-			type: String as PropType<Unit>,
-			default: 'Millimeter',
-		},
-	},
-
-	setup(props) {
+	setup() {
 		const store = useActiveBoxStore();
+		const project = useProjectStore();
+		const { machine, unit } = storeToRefs(project);
+		const material = project.material;
 
 		const activeBox = computed(() => store.activeBox);
 		const basicBoxSteps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 		const userBoxSteps = [1, 2, 3, 4, 5];
 
-		const machine = reactive<Machine>(props.machine);
-
 		let mounted = false;
 
-		const shelf = reactive<Shelf>({});
+		const shelf = project.shelf;
 
-		const userBoxes = reactive<Box[]>([]);
+		const userBoxes = project.userBoxes;
 
-		const possibleBasicBoxDimensions = computed((): BoxDimensions => calculatePossibleBasicBoxDimensions(shelf, machine, basicBoxSteps));
+		const possibleBasicBoxDimensions = computed((): BoxDimensions => calculatePossibleBasicBoxDimensions(shelf, machine.value, basicBoxSteps));
 
-		const basicBox = reactive<Box>(createBox(shelf, possibleBasicBoxDimensions.value));
+		const basicBox = project.basicBox;
 
 		const possibleUserBoxDimensions: ComputedRef<BoxDimensions> = computed((): BoxDimensions =>
-			calculatePossibleUserBoxDimensions(shelf, machine.processingArea, basicBox, userBoxSteps),
+			calculatePossibleUserBoxDimensions(shelf, machine.value.processingArea, basicBox, userBoxSteps),
 		);
+
+		const compartmentNumbers = computed(() => numberCompartments(userBoxes));
 
 		const invalidBoxes = ref<Box[]>([]);
 
@@ -284,7 +277,7 @@ export default {
 		});
 
 		watch(shelf, () => {
-			if (isValidShelf(shelf, machine)) {
+			if (isValidShelf(shelf, machine.value)) {
 				basicBox.possibleBoxDimensions = possibleBasicBoxDimensions.value;
 				basicBox.height = basicBox.possibleBoxDimensions.heights[0];
 				basicBox.width = basicBox.possibleBoxDimensions.widths[0];
@@ -352,6 +345,11 @@ export default {
 			invalidBoxes,
 			unitType,
 			activeBox,
+			compartmentNumbers,
+			compartmentLabel,
+			machine,
+			material,
+			unit,
 
 			// Functions
 			createBoxToArray,

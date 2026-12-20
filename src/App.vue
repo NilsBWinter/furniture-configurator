@@ -107,6 +107,37 @@ option {
 	opacity: 0.8;
 }
 
+.print-only {
+	display: none;
+}
+
+@media print {
+	body.printing * {
+		visibility: hidden;
+	}
+
+	body.printing .print-target,
+	body.printing .print-target * {
+		visibility: visible;
+	}
+
+	body.printing .print-target {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		color: black;
+	}
+
+	body.printing .print-only {
+		display: block;
+	}
+
+	html {
+		background: white !important;
+	}
+}
+
 html {
 	background-color: grey;
 

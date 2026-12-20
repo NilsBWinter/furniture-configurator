@@ -34,14 +34,14 @@
 				<o-field v-if="machineRef.dogboneRadius" :label="`Dogbone radius:`">
 					<o-input icon="diameter" type="number" step="any" v-model.number="machineRef.dogboneRadius" />
 					<div class="afterSelectText">
-						{{ unitType[unit] }}
+						{{ unitType[unitRef] }}
 					</div>
 				</o-field>
 
 				<o-field v-if="!machineRef.dogboneRadius" :label="`Kerf:`">
 					<o-input type="number" step="any" v-model.number="machineRef.kerf" min="0" oninput="validity.valid || (value = '')" />
 					<div class="afterSelectText">
-						{{ unitType[unit] }}
+						{{ unitType[unitRef] }}
 					</div>
 				</o-field>
 
@@ -56,7 +56,7 @@
 						oninput="validity.valid || (value = '')"
 					/>
 					<div class="afterSelectText">
-						{{ unitType[unit] }}
+						{{ unitType[unitRef] }}
 					</div>
 				</o-field>
 
@@ -69,14 +69,14 @@
 						oninput="validity.valid || (value = '')"
 					/>
 					<div class="afterSelectText">
-						{{ unitType[unit] }}
+						{{ unitType[unitRef] }}
 					</div>
 				</o-field>
 
 				<o-field :label="`Material Thickness:`">
 					<o-input type="number" step="any" v-model.number="materialRef.thickness" min="0" oninput="validity.valid || (value = '')" />
 					<div class="afterSelectText">
-						{{ unitType[unit] }}
+						{{ unitType[unitRef] }}
 					</div>
 				</o-field>
 			</div>
@@ -102,10 +102,10 @@
 </template>
 
 <script lang="ts">
-import { reactive, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
 
-import { type Material, machines, type Machine, type Unit } from '@/logic/calculator';
-import type { PropType } from 'vue';
+import { machines } from '@/logic/calculator';
+import { useProjectStore } from '@/store/project';
 
 import { unitType } from 'makerjs';
 
@@ -118,58 +118,27 @@ registerIcons({
 	mdiMagnify,
 });
 
-const testProcessingArea = reactive({
+const testProcessingArea = {
 	longSide: 3000,
 	shortSide: 2000,
-});
+};
 
-const testMaterial = reactive({
+const testMaterial = {
 	thickness: 20,
 	type: 'wood',
-});
+};
 
 export default {
 	name: 'BasicSettings',
 
-	emits: ['update:material', 'update:machine', 'update:unit'],
-
-	props: {
-		machine: {
-			type: Object as () => Machine,
-			required: true,
-		},
-		material: {
-			type: Object as () => Material,
-			required: true,
-		},
-		unit: {
-			type: String as PropType<Unit>,
-			required: true,
-		},
-	},
-
-	setup(props, context) {
-		const machineRef = ref<Machine>(props.machine);
-
-		const unitRef = ref<Unit>(props.unit);
-
-		const materialRef = reactive<Material>(props.material);
-
-		watch(unitRef, () => {
-			context.emit('update:unit', unitRef.value);
-		});
-
-		watch(machineRef, () => {
-			context.emit('update:machine', machineRef.value);
-		});
-
-		watch(materialRef, () => {
-			context.emit('update:material', materialRef);
-		});
+	setup() {
+		const project = useProjectStore();
+		const { machine: machineRef, unit: unitRef } = storeToRefs(project);
+		const materialRef = project.material;
 
 		// Fills in Testdata to show User possible Inputs
 		function fillTestData(): void {
-			machineRef.value.processingArea = testProcessingArea;
+			machineRef.value.processingArea = { ...testProcessingArea };
 			machineRef.value.kerf = 0.2;
 			materialRef.type = testMaterial.type;
 			materialRef.thickness = testMaterial.thickness;

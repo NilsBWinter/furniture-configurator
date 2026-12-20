@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.1.0
+
+### Added
+- Cut list: every part with the quantity to cut and its size, per compartment,
+  plus the connectors. It can be printed and is included in the downloads as
+  `cut-list.txt`.
+- Compartments are numbered in building order (C1 = bottom left); the number
+  is shown in the grid, the compartment details and the downloads.
+- Download files are named with how often to cut them, e.g.
+  `side panel (cut 2x).svg`. Connectors are counted per connection: one where
+  the bottom panels of two neighbours line up, one where the top panels do.
+
+### Fixed
+- A compartment with a connector on the left side only now gets its plain
+  right side panel in the download.
+
+### Changed
+- The project settings, shelf and compartments live in one store.
+
 ## 2.0.1
 
 ### Fixed
