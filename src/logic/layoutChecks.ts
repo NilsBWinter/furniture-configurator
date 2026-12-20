@@ -1,7 +1,9 @@
 import makerjs, { unitType } from 'makerjs';
 import { type Box, type Machine, type Material, type Unit, effectiveKerf } from './calculator';
-import { compartmentLabel, numberCompartments, partNames, partSizes, partComponents, PartKind } from './shelf';
+import { compartmentLabel, numberCompartments, partName, partSizes, partComponents, PartKind } from './shelf';
 import { compartmentsBelow } from './guide';
+import { formatLength } from './units';
+import { i18n, t as translate } from '@/i18n';
 
 /**
  * - error: the shelf cannot be built like this
@@ -26,7 +28,10 @@ export interface LayoutContext {
 	floorRow?: number;
 	machine: Machine;
 	material: Material;
+	/** Unit of all dimensions */
 	unit: Unit;
+	/** Unit for lengths in the messages. Default: `unit` */
+	displayUnit?: Unit;
 }
 
 const overlapsVertically = (a: Box, b: Box) => a.y < b.y + b.h && b.y < a.y + a.h;
@@ -68,18 +73,13 @@ export function checkLayout(boxes: readonly Box[], context: LayoutContext): Layo
 		if (box.y + box.h !== floor) {
 			const below = compartmentsBelow(box, boxes);
 			if (below.length === 0) {
-				add('floating', 'error', [box], `${label(box)} has nothing below it. Move it down onto the floor or onto another compartment.`);
+				add('floating', 'error', [box], translate('issues.floating', { c: label(box) }));
 			} else {
 				const edges = new Set(below.flatMap((b) => [b.x, b.x + b.w]));
 				const loose = [box.x, box.x + box.w].filter((x) => !edges.has(x));
 				if (loose.length > 0) {
-					const sides = loose.length === 2 ? 'Both side panels' : loose[0] === box.x ? 'The left side panel' : 'The right side panel';
-					add(
-						'unsupportedSide',
-						'warning',
-						[box],
-						`${sides} of ${label(box)} do${loose.length === 2 ? '' : 'es'} not stand on a side panel below, only on a top panel, so ${label(box)} can wobble. Line up its sides with the compartments below.`,
-					);
+					const key = loose.length === 2 ? 'unsupportedBoth' : loose[0] === box.x ? 'unsupportedLeft' : 'unsupportedRight';
+					add('unsupportedSide', 'warning', [box], translate(`issues.${key}`, { c: label(box) }));
 				}
 			}
 		}
@@ -87,23 +87,17 @@ export function checkLayout(boxes: readonly Box[], context: LayoutContext): Layo
 		// Connections
 		if (box.connectorRight) {
 			const partners = rightNeighbours(box, boxes).filter((b) => b.connectorLeft);
-			if (partners.length === 0)
-				add('connectorWithoutPartner', 'warning', [box], `${label(box)} has a connection on the right, but no connected compartment there.`);
+			if (partners.length === 0) add('connectorWithoutPartner', 'warning', [box], translate('issues.noPartnerRight', { c: label(box) }));
 			for (const partner of partners.filter((b) => !sharesPanelHeight(box, b))) {
-				add(
-					'connectorNoSharedPanel',
-					'warning',
-					[box, partner],
-					`${label(box)} and ${label(partner)} cannot be connected: their top and bottom panels are at different heights.`,
-				);
+				add('connectorNoSharedPanel', 'warning', [box, partner], translate('issues.noSharedPanel', { a: label(box), b: label(partner) }));
 			}
 		}
 		if (box.connectorLeft && leftNeighbours(box, boxes).filter((b) => b.connectorRight).length === 0) {
-			add('connectorWithoutPartner', 'warning', [box], `${label(box)} has a connection on the left, but no connected compartment there.`);
+			add('connectorWithoutPartner', 'warning', [box], translate('issues.noPartnerLeft', { c: label(box) }));
 		}
 		for (const neighbour of rightNeighbours(box, boxes)) {
 			if (sharesPanelHeight(box, neighbour) && !(box.connectorRight && neighbour.connectorLeft)) {
-				add('notConnected', 'tip', [box, neighbour], `${label(box)} and ${label(neighbour)} stand side by side but are not connected.`);
+				add('notConnected', 'tip', [box, neighbour], translate('issues.notConnected', { a: label(box), b: label(neighbour) }));
 			}
 		}
 
@@ -116,17 +110,24 @@ export function checkLayout(boxes: readonly Box[], context: LayoutContext): Layo
 				return !fitsOnBed(size.width, size.height, context.machine);
 			});
 			if (tooBig.length > 0) {
-				const names = tooBig.map((kind) => partNames[kind].toLowerCase()).join(', ');
-				add('partTooBig', 'error', [box], `${label(box)} is too big for your machine: the ${names} do not fit on the bed. Make it smaller.`);
+				// English writes part names in lower case inside a sentence, German keeps its capitals
+				const lower = i18n.global.locale.value === 'en';
+				const names = tooBig.map((kind) => (lower ? partName(kind).toLowerCase() : partName(kind))).join(', ');
+				add('partTooBig', 'error', [box], translate('issues.partTooBig', { c: label(box), parts: names }));
 			}
 
 			// Room between the top and bottom panel (see boxCoordinates: 20 mm edge distance each, panels 3 t)
 			if (box.height - 40 * mm - 3 * t < 2 * t) {
-				add('tooLow', 'error', [box], `${label(box)} is too low for ${t} ${unitType[context.unit]} material. Make it higher.`);
+				add(
+					'tooLow',
+					'error',
+					[box],
+					translate('issues.tooLow', { c: label(box), thickness: formatLength(t / mm, context.displayUnit ?? context.unit) }),
+				);
 			}
 			// The connector notches reach 4 t into the top/bottom panel from each side
 			if (box.connector !== 'NONE' && box.width - 8 * t < t) {
-				add('tooNarrow', 'error', [box], `${label(box)} is too narrow for its connectors. Make it wider or remove the connections.`);
+				add('tooNarrow', 'error', [box], translate('issues.tooNarrow', { c: label(box) }));
 			}
 		}
 	}

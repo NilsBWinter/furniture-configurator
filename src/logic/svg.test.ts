@@ -124,3 +124,14 @@ describe('engraved labels', () => {
 		expect(label.high[1] - label.low[1]).toBeGreaterThan(label.high[0] - label.low[0]);
 	});
 });
+
+describe('SVG unit', () => {
+	it('converts the drawing to the unit of the file', () => {
+		const settings = { material, machine: lasercutter, unit: 'Millimeter' as const };
+		const mm = partSVG(exampleBox(), PartKind.plate, 1, settings);
+		const inch = partSVG(exampleBox(), PartKind.plate, 1, { ...settings, svgUnit: 'Inch' });
+		const size = (svg: string) => /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg)!.slice(1).map(Number);
+		expect(inch).toContain('in"');
+		expect(size(inch)[0] * 25.4).toBeCloseTo(size(mm)[0], 1);
+	});
+});

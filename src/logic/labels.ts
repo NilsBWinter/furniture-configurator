@@ -2,24 +2,17 @@ import makerjs, { type IModel, unitType } from 'makerjs';
 import { type Unit } from './calculator';
 import { PartKind, compartmentLabel } from './shelf';
 import { textModel, textWidth } from './strokeFont';
+import { t } from '@/i18n';
 
 /** Layer name for engraved lines; exported in red so the machine can engrave instead of cut */
 export const ENGRAVE_LAYER = 'engrave';
 export const ENGRAVE_COLOR = '#ff0000';
 
-const labelWords: Record<PartKind, string> = {
-	[PartKind.side]: 'SIDE',
-	[PartKind.leftSide]: 'LEFT SIDE',
-	[PartKind.rightSide]: 'RIGHT SIDE',
-	[PartKind.plate]: 'TOP/BOTTOM',
-	[PartKind.back]: 'BACK',
-	[PartKind.connector]: 'CONNECTOR',
-};
-
 /** Text engraved on a part, e.g. `C3 SIDE`; connectors are the same everywhere and get no number */
 export function partLabelText(kind: PartKind, number?: number): string {
-	if (kind === PartKind.connector || number === undefined) return labelWords[kind];
-	return `${compartmentLabel(number)} ${labelWords[kind]}`;
+	const word = t(`parts.engraved.${kind}`);
+	if (kind === PartKind.connector || number === undefined) return word;
+	return `${compartmentLabel(number)} ${word}`;
 }
 
 /**

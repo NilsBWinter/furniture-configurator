@@ -1,4 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
+import { t } from '@/i18n';
+import { formatLength } from './units';
 import makerjs, { type IModel } from 'makerjs';
 import { unitType } from 'makerjs';
 
@@ -22,17 +24,24 @@ import {
 export interface ExportSettings {
 	material: Material;
 	machine: Machine;
+	/** Unit of all dimensions (the app keeps them in millimeters) */
 	unit: Unit;
+	/** Unit of the SVG files; the drawings are converted to it. Default: `unit` */
+	svgUnit?: Unit;
 	/** Engrave the part names onto the parts (red lines) */
 	engraveLabels?: boolean;
 }
 
 /**
- * Renders a model as SVG in the given unit: cut lines black, engraved lines red
+ * Renders a model drawn in `unit` as SVG in `svgUnit`: cut lines black, engraved lines red
  */
-export function modelToSVG(model: IModel, unit: Unit, svgOptions: makerjs.exporter.ISVGRenderOptions = {}): string {
-	return makerjs.exporter.toSVG(model, {
-		units: unitType[unit],
+export function modelToSVG(model: IModel, unit: Unit, svgOptions: makerjs.exporter.ISVGRenderOptions = {}, svgUnit: Unit = unit): string {
+	let drawing = model;
+	if (svgUnit !== unit) {
+		drawing = makerjs.model.convertUnits({ models: { drawing: model }, units: unitType[unit] }, unitType[svgUnit]);
+	}
+	return makerjs.exporter.toSVG(drawing, {
+		units: unitType[svgUnit],
 		layerOptions: { [ENGRAVE_LAYER]: { stroke: ENGRAVE_COLOR } },
 		...svgOptions,
 	});
@@ -66,14 +75,14 @@ export function partModel(box: Box, kind: PartKind, number: number | undefined, 
 
 /** SVG of one part, with its engraved label if wanted */
 export function partSVG(box: Box, kind: PartKind, number: number | undefined, settings: ExportSettings): string {
-	return modelToSVG(partModel(box, kind, number, settings), settings.unit);
+	return modelToSVG(partModel(box, kind, number, settings), settings.unit, {}, settings.svgUnit);
 }
 
 /**
  * Name of a compartment usable as file or folder name, e.g. `C3 200x600`
  */
-export function compartmentFileName(number: number, box: Box): string {
-	return `${compartmentLabel(number)} ${box.height}x${box.width}`;
+export function compartmentFileName(number: number, box: Box, unit: Unit = 'Millimeter'): string {
+	return `${compartmentLabel(number)} ${formatLength(box.height, unit, false)}x${formatLength(box.width, unit, false)}`;
 }
 
 /** SVG files of one compartment's parts, named with the quantity to cut */
@@ -102,10 +111,12 @@ export function shelfZip(boxes: Box[], settings: ExportSettings): Uint8Array {
 	const list = cutList(boxes, settings.material, settings.unit);
 	const tree: Record<string, Uint8Array | Record<string, Uint8Array>> = {};
 	for (const compartment of list.compartments) {
-		tree[compartmentFileName(compartment.number, compartment.box)] = encode(compartmentFiles(compartment, settings));
+		tree[compartmentFileName(compartment.number, compartment.box, settings.svgUnit ?? settings.unit)] = encode(
+			compartmentFiles(compartment, settings),
+		);
 	}
 	Object.assign(tree, encode(connectorFile(list, settings, list.connectors?.quantity ?? 0)));
-	tree['cut-list.txt'] = strToU8(cutListText(list, unitType[settings.unit], settings.material.thickness));
+	tree[`${t('files.cutList')}.txt`] = strToU8(cutListText(list, settings.svgUnit ?? settings.unit, settings.material.thickness));
 	return zipSync(tree);
 }
 
@@ -123,7 +134,10 @@ export function compartmentZip(box: Box, boxes: Box[], settings: ExportSettings)
 		connectors: list.connectors && compartment.connectors > 0 ? { ...list.connectors, quantity: compartment.connectors } : undefined,
 		totalParts: compartment.parts.reduce((sum, p) => sum + p.quantity, 0) + compartment.connectors,
 	};
-	return zipSync({ ...encode(files), 'cut-list.txt': strToU8(cutListText(single, unitType[settings.unit], settings.material.thickness)) });
+	return zipSync({
+		...encode(files),
+		[`${t('files.cutList')}.txt`]: strToU8(cutListText(single, settings.svgUnit ?? settings.unit, settings.material.thickness)),
+	});
 }
 
 /** Lets the browser save the data as a file */
@@ -143,7 +157,11 @@ export function saveFile(data: BlobPart, type: string, fileName: string): void {
  */
 export function downloadBoxSVG(box: Box, boxes: Box[], settings: ExportSettings): void {
 	const number = numberCompartments(boxes).get(box.id) ?? 0;
-	saveFile(compartmentZip(box, boxes, settings) as Uint8Array<ArrayBuffer>, 'application/zip', `${compartmentFileName(number, box)}.zip`);
+	saveFile(
+		compartmentZip(box, boxes, settings) as Uint8Array<ArrayBuffer>,
+		'application/zip',
+		`${compartmentFileName(number, box, settings.svgUnit ?? settings.unit)}.zip`,
+	);
 }
 
 /**
@@ -151,5 +169,5 @@ export function downloadBoxSVG(box: Box, boxes: Box[], settings: ExportSettings)
  */
 export function downloadBoxesSVG(boxes: Box[], settings: ExportSettings): void {
 	if (boxes.length === 0) return;
-	saveFile(shelfZip(boxes, settings) as Uint8Array<ArrayBuffer>, 'application/zip', 'shelf.zip');
+	saveFile(shelfZip(boxes, settings) as Uint8Array<ArrayBuffer>, 'application/zip', `${t('files.shelf')}.zip`);
 }

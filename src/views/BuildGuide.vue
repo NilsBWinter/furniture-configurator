@@ -1,11 +1,11 @@
 <template>
 	<div class="container--molecule">
-		<h1>Build guide</h1>
-		<p v-if="guide.length === 0">Add compartments to the grid to get step-by-step building instructions.</p>
+		<h1>{{ $t('guide.title') }}</h1>
+		<p v-if="guide.length === 0">{{ $t('guide.empty') }}</p>
 		<template v-else>
-			<p>Follow these steps after cutting. You need no glue, no screws and no tools except some fine sandpaper.</p>
+			<p>{{ $t('guide.intro') }}</p>
 			<div ref="printArea" class="build-guide">
-				<h2 class="print-only">Build guide</h2>
+				<h2 class="print-only">{{ $t('guide.title') }}</h2>
 				<section v-for="section in guide" :key="section.kind + (section.number ?? '')" class="build-guide__section">
 					<svg v-if="section.number" class="build-guide__map" :viewBox="viewBox" aria-hidden="true">
 						<rect
@@ -41,7 +41,7 @@
 					</div>
 				</section>
 			</div>
-			<o-button @click="print">Print build guide</o-button>
+			<o-button @click="print">{{ $t('guide.print') }}</o-button>
 		</template>
 	</div>
 </template>
@@ -58,7 +58,7 @@ const boxes = computed(() => project.userBoxes);
 const numbers = computed(() => numberCompartments(boxes.value));
 /** The grid row below the shelf: the floor */
 const floorRow = computed(() => project.rows);
-const guide = computed(() => buildGuide(boxes.value, cutList(boxes.value, project.material, project.unit).totalParts, floorRow.value));
+const guide = computed(() => buildGuide(boxes.value, cutList(boxes.value, project.material, 'Millimeter').totalParts, floorRow.value));
 
 const viewBox = computed(() => {
 	const width = Math.max(1, ...boxes.value.map((box) => box.x + box.w));

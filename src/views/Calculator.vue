@@ -1,9 +1,9 @@
 <template>
 	<div class="calculator">
-		<h1>Shelf-Configurator</h1>
+		<h1>{{ $t('app.title') }}</h1>
 		<ProjectBar />
 
-		<nav class="stepper" aria-label="Steps">
+		<nav class="stepper" :aria-label="$t('steps.label')">
 			<ol>
 				<li v-for="(s, index) in steps" :key="s">
 					<button
@@ -13,7 +13,7 @@
 						@click="project.step = s"
 					>
 						<span class="stepper__number">{{ missing[s] ? index + 1 : '✓' }}</span>
-						{{ stepTitles[s] }}
+						{{ stepTitle(s) }}
 					</button>
 				</li>
 			</ol>
@@ -22,16 +22,16 @@
 		<component :is="stepComponents[project.step]" />
 
 		<div class="stepper__nav">
-			<o-button v-if="previous" @click="project.step = previous">← {{ stepTitles[previous] }}</o-button>
+			<o-button v-if="previous" @click="project.step = previous">← {{ stepTitle(previous) }}</o-button>
 			<span v-if="missing[project.step]" class="stepper__missing">{{ missing[project.step] }}</span>
-			<o-button v-if="next" :disabled="!!missing[project.step]" @click="project.step = next">{{ stepTitles[next] }} →</o-button>
+			<o-button v-if="next" :disabled="!!missing[project.step]" @click="project.step = next">{{ stepTitle(next) }} →</o-button>
 		</div>
 	</div>
 </template>
 
 <script setup lang="ts">
 import { type Component, computed, watch } from 'vue';
-import { type Step, missingFor, stepTitles, steps } from '@/logic/steps';
+import { type Step, missingFor, stepTitle, steps } from '@/logic/steps';
 import { useProjectStore } from '@/store/project';
 import ProjectBar from './ProjectBar.vue';
 import MachineStep from './steps/MachineStep.vue';
