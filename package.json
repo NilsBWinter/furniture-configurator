@@ -14,7 +14,9 @@
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write src/"
+    "format": "prettier --write src/",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@mdi/js": "^7.4.47",
@@ -42,6 +44,7 @@
     "typescript-eslint": "^8.76.0",
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.4.3"
   },
   "packageManager": "bun@1.5.0"

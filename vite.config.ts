@@ -1,9 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as { version: string };
+
 export default defineConfig(({ command, isPreview }) => ({
+	define: {
+		// App version from package.json, shown in the page footer
+		__APP_VERSION__: JSON.stringify(version),
+	},
 	// GitHub Pages serves the app from /furniture-configurator/
 	base: command === 'build' || isPreview ? '/furniture-configurator/' : '/',
 	plugins: [
