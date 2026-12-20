@@ -15,7 +15,7 @@
 		<div v-if="userBoxes.length > 0 && project.rows" class="layout__3d">
 			<o-button @click="show3d = !show3d">{{ show3d ? $t('layout.hide3d') : $t('layout.show3d') }}</o-button>
 			<template v-if="show3d">
-				<ShelfPreview3D :panels="panels" :highlight="activeBox?.id" />
+				<ShelfPreview3D :parts="parts3d" :highlight="activeBox?.id" />
 				<p class="hint">{{ $t('layout.hint3d') }}</p>
 			</template>
 		</div>
@@ -116,7 +116,7 @@ import { calculateGrid, resetGrid } from '@/logic/boxGrid';
 import { downloadBoxSVG } from '@/logic/svg';
 import { compartmentLabel, compartmentParts, numberCompartments, partName } from '@/logic/shelf';
 import PartPreview from '@/components/PartPreview.vue';
-import { shelfPanels } from '@/logic/shelf3d';
+import { shelfParts } from '@/logic/shelf3d';
 
 // three.js is large: load the 3D view only when it is shown
 const ShelfPreview3D = defineAsyncComponent(() => import('@/components/ShelfPreview3D.vue'));
@@ -145,7 +145,7 @@ const compartmentNumbers = computed(() => numberCompartments(userBoxes));
 const invalidBoxes = computed(() => userBoxes.filter((box) => !box.validDimensions));
 
 const show3d = ref(false);
-const panels = computed(() => shelfPanels(userBoxes, basicBox, project.rows ?? 0, project.material));
+const parts3d = computed(() => shelfParts(userBoxes, basicBox, project.rows ?? 0, project.material, project.machine));
 
 /** The parts of the selected compartment, drawn at one scale so their sizes compare */
 const activeParts = computed(() =>
