@@ -49,10 +49,12 @@ export const useProjectStore = defineStore('project', () => {
 		engraveLabels: true,
 	});
 
+	// All lengths are kept in millimeters; `unit` is only how they are shown and exported
 	const exportSettings = computed<ExportSettings>(() => ({
 		material,
 		machine: machine.value,
-		unit: unit.value,
+		unit: 'Millimeter',
+		svgUnit: unit.value,
 		engraveLabels: options.engraveLabels,
 	}));
 
@@ -69,7 +71,9 @@ export const useProjectStore = defineStore('project', () => {
 	const columns = computed(() => (shelf.width && basicBox.width ? Math.floor(shelf.width / basicBox.width) : undefined));
 
 	/** Problems of the layout, errors first */
-	const layoutIssues = computed(() => checkLayout(userBoxes, { floorRow: rows.value, machine: machine.value, material, unit: unit.value }));
+	const layoutIssues = computed(() =>
+		checkLayout(userBoxes, { floorRow: rows.value, machine: machine.value, material, unit: 'Millimeter', displayUnit: unit.value }),
+	);
 
 	/** The step of the guide the user is at */
 	const step = ref<Step>('machine');
@@ -104,7 +108,7 @@ export const useProjectStore = defineStore('project', () => {
 
 	/** Takes the bed size, kerf and tool size of a typical machine */
 	function applyMachinePreset(preset: MachinePreset): void {
-		applyMachine({ ...presetMachine(preset, unit.value), jointPlay: machine.value.jointPlay });
+		applyMachine({ ...presetMachine(preset, 'Millimeter'), jointPlay: machine.value.jointPlay });
 	}
 
 	/** Switches between laser cutter and CNC router, keeping the bed size */
@@ -115,7 +119,7 @@ export const useProjectStore = defineStore('project', () => {
 
 	/** Takes the material and nominal thickness of a typical sheet */
 	function applyMaterialPreset(preset: MaterialPreset): void {
-		Object.assign(material, presetMaterial(preset, unit.value));
+		Object.assign(material, presetMaterial(preset, 'Millimeter'));
 	}
 
 	/** Replaces the whole project with saved data */

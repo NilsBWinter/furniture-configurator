@@ -7,7 +7,7 @@
 			<div class="container--atom__inner">
 				<o-field label="Unit:">
 					<o-select v-model="unit">
-						<option v-for="(u, name) in unitType" :key="name" :value="name">{{ name }}</option>
+						<option v-for="(symbol, name) in unitSymbols" :key="name" :value="name">{{ unitNames[name] }} ({{ symbol }})</option>
 					</o-select>
 				</o-field>
 
@@ -25,24 +25,10 @@
 				</o-field>
 
 				<o-field label="Bed, longer side:">
-					<o-input
-						type="number"
-						step="any"
-						v-model.number="machine.processingArea.longSide"
-						min="0"
-						oninput="validity.valid || (value = '')"
-					/>
-					<div class="afterSelectText">{{ unitType[unit] }}</div>
+					<LengthInput v-model="machine.processingArea.longSide" :unit="unit" :min="0" />
 				</o-field>
 				<o-field label="Bed, shorter side:">
-					<o-input
-						type="number"
-						step="any"
-						v-model.number="machine.processingArea.shortSide"
-						min="0"
-						oninput="validity.valid || (value = '')"
-					/>
-					<div class="afterSelectText">{{ unitType[unit] }}</div>
+					<LengthInput v-model="machine.processingArea.shortSide" :unit="unit" :min="0" />
 				</o-field>
 				<HelpTip title="What is the bed size?">
 					The bed is the area the machine can cut. Every part must fit on it, so it limits how big the compartments can be. Find it in the
@@ -51,8 +37,7 @@
 
 				<template v-if="machine.dogboneRadius !== undefined">
 					<o-field label="Dogbone radius:">
-						<o-input type="number" step="any" v-model.number="machine.dogboneRadius" min="0" />
-						<div class="afterSelectText">{{ unitType[unit] }}</div>
+						<LengthInput v-model="machine.dogboneRadius" :unit="unit" :min="0" />
 					</o-field>
 					<HelpTip title="What is the dogbone radius?">
 						A milling bit is round, so it cannot cut sharp inside corners and square tabs would not go into their slots. Small round
@@ -62,15 +47,7 @@
 				</template>
 				<template v-else>
 					<o-field label="Kerf:">
-						<o-input
-							type="number"
-							step="any"
-							v-model.number="machine.kerf"
-							min="0"
-							placeholder="0"
-							oninput="validity.valid || (value = '')"
-						/>
-						<div class="afterSelectText">{{ unitType[unit] }}</div>
+						<LengthInput v-model="machine.kerf" :unit="unit" placeholder="0" :min="0" />
 					</o-field>
 					<HelpTip title="What is kerf?">
 						The laser burns away a thin line of material, the kerf, usually 0.1 to 0.3 mm wide. The parts are made that much bigger, so
@@ -95,11 +72,12 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import { unitType } from 'makerjs';
-import { machineTypes, machines } from '@/logic/calculator';
+import { type Unit, machineTypes, machines } from '@/logic/calculator';
+import { unitSymbols } from '@/logic/units';
 import { machinePresets, matchingMachinePreset } from '@/logic/presets';
 import { useProjectStore } from '@/store/project';
 import HelpTip from '@/components/HelpTip.vue';
+import LengthInput from '@/components/LengthInput.vue';
 
 const project = useProjectStore();
 const { machine, unit } = storeToRefs(project);
@@ -109,7 +87,15 @@ const machineLabels: Record<string, string> = {
 	[machines[machineTypes.CNC].name]: 'CNC router (mill)',
 };
 
-const presetId = ref(matchingMachinePreset(machine.value, unit.value)?.id ?? 'custom');
+const unitNames: Record<Unit, string> = {
+	Millimeter: 'Millimeters',
+	Centimeter: 'Centimeters',
+	Meter: 'Meters',
+	Inch: 'Inches',
+	Foot: 'Feet',
+};
+
+const presetId = ref(matchingMachinePreset(machine.value, 'Millimeter')?.id ?? 'custom');
 
 function choosePreset(id: string): void {
 	const preset = machinePresets.find((p) => p.id === id);

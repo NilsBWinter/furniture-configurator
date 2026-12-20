@@ -13,8 +13,7 @@
 				</o-field>
 
 				<o-field label="Measured thickness:">
-					<o-input type="number" step="any" v-model.number="material.thickness" min="0" oninput="validity.valid || (value = '')" />
-					<div class="afterSelectText">{{ unitType[unit] }}</div>
+					<LengthInput v-model="material.thickness" :unit="unit" :min="0" />
 				</o-field>
 				<p class="hint">
 					Sheets are rarely as thick as sold: 6 mm plywood is often between 5.6 and 6.2 mm. Measure your sheet with a caliper in a few
@@ -34,8 +33,7 @@
 				<o-button :disabled="!material.thickness" @click="downloadTestPiece">Download test piece (SVG)</o-button>
 
 				<o-field label="Joint play:">
-					<o-input type="number" step="any" v-model.number="machine.jointPlay" placeholder="0" />
-					<div class="afterSelectText">{{ unitType[unit] }}</div>
+					<LengthInput v-model="machine.jointPlay" :unit="unit" placeholder="0" />
 				</o-field>
 				<p class="hint">More makes the joints looser, less (or negative) makes them tighter. It only changes the slots, not the parts.</p>
 			</div>
@@ -46,18 +44,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import { unitType } from 'makerjs';
 import { machineTypeOf, matchingMaterialPreset, materialPresetsFor } from '@/logic/presets';
 import { testPieceModel } from '@/logic/testPiece';
 import { modelToSVG, saveFile } from '@/logic/svg';
 import { useProjectStore } from '@/store/project';
+import LengthInput from '@/components/LengthInput.vue';
 
 const project = useProjectStore();
 const { machine, unit } = storeToRefs(project);
 const material = project.material;
 
 const presets = computed(() => materialPresetsFor(machineTypeOf(machine.value)));
-const presetId = ref(matchingMaterialPreset(material, unit.value)?.id ?? 'custom');
+const presetId = ref(matchingMaterialPreset(material, 'Millimeter')?.id ?? 'custom');
 
 function choosePreset(id: string): void {
 	const preset = presets.value.find((p) => p.id === id);
@@ -65,7 +63,7 @@ function choosePreset(id: string): void {
 }
 
 function downloadTestPiece(): void {
-	const svg = modelToSVG(testPieceModel(material, machine.value, unit.value), unit.value);
+	const svg = modelToSVG(testPieceModel(material, machine.value, 'Millimeter', unit.value), 'Millimeter', {}, unit.value);
 	saveFile(svg, 'image/svg+xml', 'test piece.svg');
 }
 </script>

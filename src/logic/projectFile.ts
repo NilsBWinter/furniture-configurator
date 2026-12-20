@@ -1,11 +1,12 @@
 import { unitType } from 'makerjs';
 import { type Box, type Machine, type Material, type Shelf, type Unit } from './calculator';
+import { fromUnit } from './units';
 
 /** Marks a file as a project of this app */
 export const PROJECT_APP = 'furniture-configurator';
 
 /** Version of the file format; raise it (and migrate old files in parseProject) when the format changes */
-export const PROJECT_FORMAT = 1;
+export const PROJECT_FORMAT = 2;
 
 /** Key of the autosaved project in the browser's localStorage */
 export const AUTOSAVE_KEY = 'furniture-configurator:project';
@@ -104,27 +105,35 @@ export function parseProject(text: string): ProjectData {
 	const basicBox = isObject(raw.basicBox) ? raw.basicBox : {};
 	const options = isObject(raw.options) ? raw.options : {};
 	const compartments = Array.isArray(raw.compartments) ? raw.compartments.filter(isObject) : [];
+	const unit: Unit = typeof raw.unit === 'string' && raw.unit in unitType ? (raw.unit as Unit) : 'Millimeter';
+
+	// Format 1 kept the lengths in the unit shown; since format 2 they are in millimeters
+	const scale = raw.format < 2 ? fromUnit(1, unit) : 1;
+	const length = (value: unknown) => {
+		const n = optionalNumber(value);
+		return n === undefined ? undefined : n * scale;
+	};
 
 	return {
 		app: PROJECT_APP,
 		format: PROJECT_FORMAT,
 		appVersion: typeof raw.appVersion === 'string' ? raw.appVersion : undefined,
-		unit: typeof raw.unit === 'string' && raw.unit in unitType ? (raw.unit as Unit) : 'Millimeter',
+		unit,
 		machine: {
 			name: typeof machine.name === 'string' ? machine.name : '',
-			processingArea: { longSide: optionalNumber(area.longSide), shortSide: optionalNumber(area.shortSide) },
-			kerf: optionalNumber(machine.kerf),
-			dogboneRadius: optionalNumber(machine.dogboneRadius),
-			jointPlay: optionalNumber(machine.jointPlay),
+			processingArea: { longSide: length(area.longSide), shortSide: length(area.shortSide) },
+			kerf: length(machine.kerf),
+			dogboneRadius: length(machine.dogboneRadius),
+			jointPlay: length(machine.jointPlay),
 		},
-		material: { type: typeof material.type === 'string' ? material.type : undefined, thickness: optionalNumber(material.thickness) },
-		shelf: { height: optionalNumber(shelf.height), width: optionalNumber(shelf.width), depth: optionalNumber(shelf.depth) },
-		basicBox: { height: optionalNumber(basicBox.height), width: optionalNumber(basicBox.width) },
+		material: { type: typeof material.type === 'string' ? material.type : undefined, thickness: length(material.thickness) },
+		shelf: { height: length(shelf.height), width: length(shelf.width), depth: length(shelf.depth) },
+		basicBox: { height: length(basicBox.height), width: length(basicBox.width) },
 		compartments: compartments.map((c) => ({
 			x: number(c.x),
 			y: number(c.y),
-			height: number(c.height),
-			width: number(c.width),
+			height: length(c.height) ?? 0,
+			width: length(c.width) ?? 0,
 			connectorLeft: c.connectorLeft === true,
 			connectorRight: c.connectorRight === true,
 			backSide: c.backSide === true,

@@ -2,6 +2,7 @@ import makerjs, { unitType } from 'makerjs';
 import { type Box, type Machine, type Material, type Unit, effectiveKerf } from './calculator';
 import { compartmentLabel, numberCompartments, partNames, partSizes, partComponents, PartKind } from './shelf';
 import { compartmentsBelow } from './guide';
+import { formatLength } from './units';
 
 /**
  * - error: the shelf cannot be built like this
@@ -26,7 +27,10 @@ export interface LayoutContext {
 	floorRow?: number;
 	machine: Machine;
 	material: Material;
+	/** Unit of all dimensions */
 	unit: Unit;
+	/** Unit for lengths in the messages. Default: `unit` */
+	displayUnit?: Unit;
 }
 
 const overlapsVertically = (a: Box, b: Box) => a.y < b.y + b.h && b.y < a.y + a.h;
@@ -122,7 +126,12 @@ export function checkLayout(boxes: readonly Box[], context: LayoutContext): Layo
 
 			// Room between the top and bottom panel (see boxCoordinates: 20 mm edge distance each, panels 3 t)
 			if (box.height - 40 * mm - 3 * t < 2 * t) {
-				add('tooLow', 'error', [box], `${label(box)} is too low for ${t} ${unitType[context.unit]} material. Make it higher.`);
+				add(
+					'tooLow',
+					'error',
+					[box],
+					`${label(box)} is too low for ${formatLength(t / mm, context.displayUnit ?? context.unit)} material. Make it higher.`,
+				);
 			}
 			// The connector notches reach 4 t into the top/bottom panel from each side
 			if (box.connector !== 'NONE' && box.width - 8 * t < t) {

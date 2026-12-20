@@ -10,6 +10,8 @@ import {
 import { type BoxGridChange, updateBoxGridPosition, updateBoxSize } from './box';
 import { useActiveBoxStore } from '@/store/activeBox';
 import { compartmentLabel, numberCompartments } from './shelf';
+import { formatSize } from './units';
+import { useProjectStore } from '@/store/project';
 
 /**
  * Creates the gridstack widget options for a box.
@@ -92,7 +94,8 @@ export function calculateGrid(
 		if (highlightClass) item.classList.add(highlightClass);
 
 		const content = item.querySelector('.grid-stack-item-content');
-		if (content) content.textContent = `${compartmentLabel(numbers.get(box.id) ?? 0)} (${box.height} × ${box.width})`;
+		if (content)
+			content.textContent = `${compartmentLabel(numbers.get(box.id) ?? 0)} (${formatSize(box.height, box.width, useProjectStore().unit)})`;
 	});
 }
 

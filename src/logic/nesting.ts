@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import makerjs, { type IModel, unitType } from 'makerjs';
-import { type Box } from './calculator';
+import { type Box, type Unit } from './calculator';
+import { formatLength } from './units';
 import { PartKind, cutList, cutListText, partNames, compartmentLabel } from './shelf';
 import { type ExportSettings, modelToSVG, partModel, saveFile } from './svg';
 
@@ -185,15 +186,15 @@ export function nestShelf(boxes: readonly Box[], settings: ExportSettings): Nest
 		placements.forEach((p, i) => {
 			sheet.models![`p${i}`] = placedModel(p.item.data.model, p.x + margin, p.y + margin, p.rotated);
 		});
-		return modelToSVG(sheet, unit);
+		return modelToSVG(sheet, unit, {}, settings.svgUnit);
 	});
 
 	return { sheets, placements: result.sheets, tooBig: result.tooBig.map((item) => item.data.name), sheetWidth, sheetHeight, margin };
 }
 
 /** File name of a sheet, e.g. `sheet 2 of 3 (1000x600).svg` */
-export function sheetFileName(index: number, count: number, width: number, height: number): string {
-	return `sheet ${index + 1} of ${count} (${width}x${height}).svg`;
+export function sheetFileName(index: number, count: number, width: number, height: number, unit: Unit = 'Millimeter'): string {
+	return `sheet ${index + 1} of ${count} (${formatLength(width, unit, false)}x${formatLength(height, unit, false)}).svg`;
 }
 
 /** ZIP with one SVG per sheet and the cut list */
@@ -201,10 +202,10 @@ export function sheetsZip(boxes: readonly Box[], settings: ExportSettings): Uint
 	const nested = nestShelf(boxes, settings);
 	const files: Record<string, Uint8Array> = {};
 	nested.sheets.forEach((svg, i) => {
-		files[sheetFileName(i, nested.sheets.length, nested.sheetWidth, nested.sheetHeight)] = strToU8(svg);
+		files[sheetFileName(i, nested.sheets.length, nested.sheetWidth, nested.sheetHeight, settings.svgUnit ?? settings.unit)] = strToU8(svg);
 	});
 	const list = cutList(boxes, settings.material, settings.unit);
-	files['cut-list.txt'] = strToU8(cutListText(list, unitType[settings.unit], settings.material.thickness));
+	files['cut-list.txt'] = strToU8(cutListText(list, settings.svgUnit ?? settings.unit, settings.material.thickness));
 	return zipSync(files);
 }
 

@@ -32,29 +32,29 @@
 			<div class="container--atom">
 				<div class="container--atom__inner">
 					<h2>
-						Compartment {{ compartmentLabel(compartmentNumbers.get(activeBox.id) ?? 0) }}: {{ activeBox.height }} × {{ activeBox.width }}
-						{{ unitType[unit] }}
+						Compartment {{ compartmentLabel(compartmentNumbers.get(activeBox.id) ?? 0) }}:
+						{{ formatSize(activeBox.height, activeBox.width, unit) }}
 					</h2>
 
 					<o-field label="Height:">
 						<o-select v-model="activeBox.height">
 							<option v-for="(height, index) in possibleUserBoxDimensions.heights" :key="index" :value="height">
-								{{ height }}
+								{{ formatLength(height, unit, false) }}
 							</option>
 						</o-select>
 						<div class="afterSelectText">
-							{{ unitType[unit] }}
+							{{ unitSymbols[unit] }}
 						</div>
 					</o-field>
 
 					<o-field label="Width:">
 						<o-select v-model="activeBox.width">
 							<option v-for="(width, index) in possibleUserBoxDimensions.widths" :key="index" :value="width">
-								{{ width }}
+								{{ formatLength(width, unit, false) }}
 							</option>
 						</o-select>
 						<div class="afterSelectText">
-							{{ unitType[unit] }}
+							{{ unitSymbols[unit] }}
 						</div>
 					</o-field>
 
@@ -86,7 +86,7 @@
 								:kind="part.kind"
 								:number="compartmentNumbers.get(activeBox.id)"
 								:scale="partScale"
-								:caption="`${partNames[part.kind]} · ${part.quantity}× · ${part.width} × ${part.height}`"
+								:caption="`${partNames[part.kind]} · ${part.quantity}× · ${formatSize(part.width, part.height, unit)}`"
 							/>
 						</div>
 					</template>
@@ -105,7 +105,7 @@ import { computed, onMounted, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import 'gridstack/dist/gridstack.css';
 import { type GridStackOptions } from 'gridstack';
-import { unitType } from 'makerjs';
+import { formatLength, formatSize, unitSymbols } from '@/logic/units';
 
 import { type Box, type Shelf } from '@/logic/calculator';
 import { createBox } from '@/logic/box';
@@ -138,7 +138,7 @@ const invalidBoxes = computed(() => userBoxes.filter((box) => !box.validDimensio
 
 /** The parts of the selected compartment, drawn at one scale so their sizes compare */
 const activeParts = computed(() =>
-	activeBox.value && project.material.thickness ? compartmentParts(activeBox.value, project.material, project.unit) : [],
+	activeBox.value && project.material.thickness ? compartmentParts(activeBox.value, project.material, 'Millimeter') : [],
 );
 const partScale = computed(() => 180 / Math.max(1, ...activeParts.value.flatMap((p) => [p.width, p.height])));
 
@@ -162,7 +162,7 @@ onMounted(() => {
 	drawGrid();
 });
 
-watch([shelf, basicBox, userBoxes, highlight], () => {
+watch([shelf, basicBox, userBoxes, highlight, unit], () => {
 	if (!mounted) return;
 	resetGrid('grid');
 	drawGrid();

@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.3.1
+
+### Changed
+- All lengths are kept in millimeters inside the app; the chosen unit only
+  decides how they are shown and entered. Switching the unit no longer leaves
+  the numbers wrong: they are converted.
+- The SVG files, file names and the cut list use the chosen unit.
+- Project files are now format 2 (lengths in millimeters). Older files are
+  converted when opened.
+
+### Added
+- Units are listed with their names and symbols (mm, cm, m, in, ft).
+
 ## 2.3.0
 
 ### Added

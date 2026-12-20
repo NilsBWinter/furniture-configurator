@@ -58,7 +58,7 @@ const boxes = computed(() => project.userBoxes);
 const numbers = computed(() => numberCompartments(boxes.value));
 /** The grid row below the shelf: the floor */
 const floorRow = computed(() => project.rows);
-const guide = computed(() => buildGuide(boxes.value, cutList(boxes.value, project.material, project.unit).totalParts, floorRow.value));
+const guide = computed(() => buildGuide(boxes.value, cutList(boxes.value, project.material, 'Millimeter').totalParts, floorRow.value));
 
 const viewBox = computed(() => {
 	const width = Math.max(1, ...boxes.value.map((box) => box.x + box.w));

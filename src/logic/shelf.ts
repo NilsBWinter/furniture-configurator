@@ -1,4 +1,5 @@
 import makerjs from 'makerjs';
+import { formatLength, formatSize } from './units';
 import { type Box, type Material, type Machine, type Unit, machines, machineTypes } from './calculator';
 import { boxCoordinates, Components } from './boxCoordinates';
 
@@ -172,12 +173,15 @@ export function partFileName(part: Part): string {
 }
 
 /** Plain text version of the cut list, added to the downloads */
-export function cutListText(list: CutList, unitSymbol: string, materialThickness: number | undefined): string {
-	const size = (p: Part) => `${p.width} x ${p.height} ${unitSymbol}`;
+export function cutListText(list: CutList, unit: Unit, materialThickness: number | undefined): string {
+	// Lengths are in millimeters and shown in `unit`
+	const size = (p: Part) => formatSize(p.width, p.height, unit).replace('×', 'x');
 	const line = (p: Part) => `  ${`${p.quantity}x`.padEnd(5)}${partNames[p.kind].padEnd(20)}${size(p)}`;
-	const lines = [`CUT LIST`, `Material thickness: ${materialThickness ?? '?'} ${unitSymbol}`, `Parts in total: ${list.totalParts}`, ''];
+	const lines = [`CUT LIST`, `Material thickness: ${formatLength(materialThickness, unit) || '?'}`, `Parts in total: ${list.totalParts}`, ''];
 	for (const compartment of list.compartments) {
-		lines.push(`Compartment ${compartmentLabel(compartment.number)} (${compartment.box.height} x ${compartment.box.width} ${unitSymbol})`);
+		lines.push(
+			`Compartment ${compartmentLabel(compartment.number)} (${formatSize(compartment.box.height, compartment.box.width, unit).replace('×', 'x')})`,
+		);
 		compartment.parts.forEach((p) => lines.push(line(p)));
 		lines.push('');
 	}

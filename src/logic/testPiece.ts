@@ -3,6 +3,7 @@ import { type Machine, type Material, type Unit, effectiveKerf, usesDogbones } f
 import { compensateKerf } from './kerf';
 import { ENGRAVE_LAYER } from './labels';
 import { textModel, textWidth } from './strokeFont';
+import { toUnit, unitSymbols } from './units';
 
 /** Joint play values on the test piece, in millimeters */
 export const TEST_PLAYS_MM = [-0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4];
@@ -29,7 +30,7 @@ export function playLabel(play: number): string {
  * thickness. Push the tab into the slots: the value of the slot it fits best is the joint play.
  * Both parts are compensated for the kerf like the shelf parts.
  */
-export function testPieceModel(material: Material, machine: Machine, unit: Unit): IModel {
+export function testPieceModel(material: Material, machine: Machine, unit: Unit, labelUnit: Unit = unit): IModel {
 	const mm = makerjs.units.conversionScale(unitType.Millimeter, unitType[unit]);
 	const thickness = material.thickness ?? 0;
 	const dogboneRadius = machine.dogboneRadius ?? 0;
@@ -54,13 +55,13 @@ export function testPieceModel(material: Material, machine: Machine, unit: Unit)
 		slot.origin = [x - play / 2, slotsY - play / 2];
 		strip.models![`slot${index}`] = slot;
 
-		const text = playLabel(play);
+		const text = playLabel(toUnit(play / mm, labelUnit));
 		const label = textModel(text, textHeight);
 		makerjs.model.move(label, [x + tabWidth / 2 - textWidth(text, textHeight) / 2, margin]);
 		labels.models![`label${index}`] = label;
 	});
 
-	const title = `PLAY ${unitType[unit].toUpperCase()}`;
+	const title = `PLAY ${unitSymbols[labelUnit].toUpperCase()}`;
 	const titleModel = textModel(title, textHeight);
 	makerjs.model.move(titleModel, [margin, slotsY + thickness + 3 * mm]);
 	labels.models!.title = titleModel;

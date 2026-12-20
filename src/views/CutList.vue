@@ -10,7 +10,7 @@
 
 			<div ref="printArea" class="cut-list">
 				<h2 class="print-only">Cut list</h2>
-				<p class="print-only">Material thickness: {{ material.thickness }} {{ unitSymbol }}</p>
+				<p class="print-only">Material thickness: {{ formatLength(material.thickness, project.unit) }}</p>
 				<table>
 					<thead>
 						<tr>
@@ -26,11 +26,11 @@
 							<tr v-for="(part, index) in compartment.parts" :key="part.kind" :class="{ 'cut-list__first': index === 0 }">
 								<td v-if="index === 0" :rowspan="compartment.parts.length">
 									<strong>{{ compartmentLabel(compartment.number) }}</strong><br />
-									<small>{{ compartment.box.height }} × {{ compartment.box.width }} {{ unitSymbol }}</small>
+									<small>{{ formatSize(compartment.box.height, compartment.box.width, project.unit) }}</small>
 								</td>
 								<td>{{ partNames[part.kind] }}</td>
 								<td>{{ part.quantity }}×</td>
-								<td>{{ part.width }} × {{ part.height }} {{ unitSymbol }}</td>
+								<td>{{ formatSize(part.width, part.height, project.unit) }}</td>
 								<td><PartPreview :box="compartment.box" :kind="part.kind" :number="compartment.number" :max-size="70" /></td>
 							</tr>
 						</template>
@@ -38,7 +38,7 @@
 							<td><strong>All</strong></td>
 							<td>{{ partNames[list.connectors.kind] }}</td>
 							<td>{{ list.connectors.quantity }}×</td>
-							<td>{{ list.connectors.width }} × {{ list.connectors.height }} {{ unitSymbol }}</td>
+							<td>{{ formatSize(list.connectors.width, list.connectors.height, project.unit) }}</td>
 							<td><PartPreview :box="project.userBoxes[0]" :kind="list.connectors.kind" :max-size="70" /></td>
 						</tr>
 					</tbody>
@@ -53,7 +53,7 @@
 			</p>
 			<p>
 				The parts fit on <strong>{{ nested.sheets.length }} sheet{{ nested.sheets.length === 1 ? '' : 's' }}</strong> of
-				{{ nested.sheetWidth }} × {{ nested.sheetHeight }} {{ unitSymbol }} (your machine bed). Each file is one sheet: put a sheet into the
+				{{ formatSize(nested.sheetWidth, nested.sheetHeight, project.unit) }} (your machine bed). Each file is one sheet: put a sheet into the
 				machine, place the drawing a few millimetres from its edge and cut.
 			</p>
 			<div class="sheets">
@@ -73,7 +73,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { unitType } from 'makerjs';
+import { formatLength, formatSize } from '@/logic/units';
 import { useProjectStore } from '@/store/project';
 import { compartmentLabel, cutList, partNames } from '@/logic/shelf';
 import { downloadBoxesSVG } from '@/logic/svg';
@@ -83,8 +83,7 @@ import { downloadSheets, nestShelf } from '@/logic/nesting';
 
 const project = useProjectStore();
 const material = project.material;
-const unitSymbol = computed(() => unitType[project.unit]);
-const list = computed(() => cutList(project.userBoxes, project.material, project.unit));
+const list = computed(() => cutList(project.userBoxes, project.material, 'Millimeter'));
 
 const nested = computed(() => nestShelf(project.userBoxes, project.exportSettings));
 
