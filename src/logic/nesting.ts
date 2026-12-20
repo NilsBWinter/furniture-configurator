@@ -156,14 +156,15 @@ function placedModel(model: IModel, x: number, y: number, rotated: boolean): IMo
  * All parts of the shelf, packed onto sheets of the machine bed's size, with a margin of 5 mm
  * at the edges and between the parts. Every part is cut from the sheet as often as needed.
  */
-export function nestShelf(boxes: readonly Box[], settings: ExportSettings): NestedSheets {
+export function nestShelf(boxes: readonly Box[], exportSettings: ExportSettings): NestedSheets {
+	const settings = { ...exportSettings, boxes };
 	const { machine, unit } = settings;
 	const mm = makerjs.units.conversionScale(unitType.Millimeter, unitType[unit]);
 	const margin = 5 * mm;
 	const sheetWidth = machine.processingArea.longSide ?? 0;
 	const sheetHeight = machine.processingArea.shortSide ?? 0;
 
-	const list = cutList(boxes, settings.material, unit);
+	const list = cutList(boxes, settings.material, unit, settings.spareNotches);
 	const items: PackItem<NestedPart>[] = [];
 	const addItem = (box: Box, kind: PartKind, number: number | undefined, name: string) => {
 		const model = partModel(box, kind, number, settings);
@@ -180,6 +181,7 @@ export function nestShelf(boxes: readonly Box[], settings: ExportSettings): Nest
 	const first = list.compartments[0];
 	for (let i = 0; first && i < (list.connectors?.quantity ?? 0); i++)
 		addItem(first.box, PartKind.connector, undefined, partName(PartKind.connector));
+	for (let i = 0; first && i < (list.keys?.quantity ?? 0); i++) addItem(first.box, PartKind.key, undefined, partName(PartKind.key));
 
 	const result = pack(items, sheetWidth - 2 * margin, sheetHeight - 2 * margin, margin);
 	const sheets = result.sheets.map((placements) => {
@@ -206,7 +208,7 @@ export function sheetsZip(boxes: readonly Box[], settings: ExportSettings): Uint
 	nested.sheets.forEach((svg, i) => {
 		files[sheetFileName(i, nested.sheets.length, nested.sheetWidth, nested.sheetHeight, settings.svgUnit ?? settings.unit)] = strToU8(svg);
 	});
-	const list = cutList(boxes, settings.material, settings.unit);
+	const list = cutList(boxes, settings.material, settings.unit, settings.spareNotches);
 	files[`${t('files.cutList')}.txt`] = strToU8(cutListText(list, settings.svgUnit ?? settings.unit, settings.material.thickness));
 	return zipSync(files);
 }

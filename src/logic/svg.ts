@@ -15,9 +15,12 @@ import {
 	compartmentLabel,
 	cutList,
 	cutListText,
+	connectorNotches,
+	keySlots,
 	numberCompartments,
 	partComponents,
 	partFileName,
+	stackKeys,
 } from './shelf';
 
 /** Everything that decides how the cutting files look */
@@ -30,6 +33,10 @@ export interface ExportSettings {
 	svgUnit?: Unit;
 	/** Engrave the part names onto the parts (red lines) */
 	engraveLabels?: boolean;
+	/** All compartments of the shelf, for the key slots where they stand on each other and the connector notches in use */
+	boxes?: readonly Box[];
+	/** Cut connector notches on both levels of every side with a connector, see connectorNotches() */
+	spareNotches?: boolean;
 }
 
 /**
@@ -69,8 +76,11 @@ export function getSVG(
 
 /** The drawing of one part, with its engraved label if wanted */
 export function partModel(box: Box, kind: PartKind, number: number | undefined, settings: ExportSettings): IModel {
-	const model = boxCoordinates(box, settings.material, settings.machine, settings.unit)[partComponents[kind]];
-	return settings.engraveLabels ? labeledPart(model, partLabelText(kind, number), settings.unit) : model;
+	const keys = settings.boxes ? keySlots(box, stackKeys(settings.boxes, settings.material, settings.unit)) : undefined;
+	const notches = connectorNotches(box, settings.boxes, settings.spareNotches);
+	const model = boxCoordinates(box, settings.material, settings.machine, settings.unit, keys, notches)[partComponents[kind]];
+	const middle = kind === PartKind.top || kind === PartKind.bottom ? 0.25 : 0.5;
+	return settings.engraveLabels ? labeledPart(model, partLabelText(kind, number), settings.unit, middle) : model;
 }
 
 /** SVG of one part, with its engraved label if wanted */
@@ -94,11 +104,13 @@ export function compartmentFiles(compartment: CompartmentParts, settings: Export
 	return files;
 }
 
-function connectorFile(list: CutList, settings: ExportSettings, quantity: number): Record<string, string> {
+/** The SVG of the connectors or keys: they are the same for the whole shelf */
+function sharedPartFile(list: CutList, kind: PartKind.connector | PartKind.key, settings: ExportSettings, quantity: number): Record<string, string> {
 	const first = list.compartments[0];
-	if (!list.connectors || !first || quantity <= 0) return {};
-	const part: Part = { ...list.connectors, quantity };
-	return { [partFileName(part)]: partSVG(first.box, PartKind.connector, undefined, settings) };
+	const shared = kind === PartKind.connector ? list.connectors : list.keys;
+	if (!shared || !first || quantity <= 0) return {};
+	const part: Part = { ...shared, quantity };
+	return { [partFileName(part)]: partSVG(first.box, kind, undefined, settings) };
 }
 
 const encode = (files: Record<string, string>) => Object.fromEntries(Object.entries(files).map(([name, svg]) => [name, strToU8(svg)]));
@@ -107,15 +119,17 @@ const encode = (files: Record<string, string>) => Object.fromEntries(Object.entr
  * ZIP with everything to cut for the shelf: one folder per compartment, the connectors
  * and the cut list
  */
-export function shelfZip(boxes: Box[], settings: ExportSettings): Uint8Array {
-	const list = cutList(boxes, settings.material, settings.unit);
+export function shelfZip(boxes: Box[], exportSettings: ExportSettings): Uint8Array {
+	const settings = { ...exportSettings, boxes };
+	const list = cutList(boxes, settings.material, settings.unit, settings.spareNotches);
 	const tree: Record<string, Uint8Array | Record<string, Uint8Array>> = {};
 	for (const compartment of list.compartments) {
 		tree[compartmentFileName(compartment.number, compartment.box, settings.svgUnit ?? settings.unit)] = encode(
 			compartmentFiles(compartment, settings),
 		);
 	}
-	Object.assign(tree, encode(connectorFile(list, settings, list.connectors?.quantity ?? 0)));
+	Object.assign(tree, encode(sharedPartFile(list, PartKind.connector, settings, list.connectors?.quantity ?? 0)));
+	Object.assign(tree, encode(sharedPartFile(list, PartKind.key, settings, list.keys?.quantity ?? 0)));
 	tree[`${t('files.cutList')}.txt`] = strToU8(cutListText(list, settings.svgUnit ?? settings.unit, settings.material.thickness));
 	return zipSync(tree);
 }
@@ -124,15 +138,21 @@ export function shelfZip(boxes: Box[], settings: ExportSettings): Uint8Array {
  * ZIP with the parts of one compartment, including the connectors it brings along
  * for its right neighbour(s)
  */
-export function compartmentZip(box: Box, boxes: Box[], settings: ExportSettings): Uint8Array {
-	const list = cutList(boxes, settings.material, settings.unit);
+export function compartmentZip(box: Box, boxes: Box[], exportSettings: ExportSettings): Uint8Array {
+	const settings = { ...exportSettings, boxes };
+	const list = cutList(boxes, settings.material, settings.unit, settings.spareNotches);
 	const compartment = list.compartments.find((c) => c.box.id === box.id);
 	if (!compartment) return zipSync({});
-	const files = { ...compartmentFiles(compartment, settings), ...connectorFile(list, settings, compartment.connectors) };
+	const files = {
+		...compartmentFiles(compartment, settings),
+		...sharedPartFile(list, PartKind.connector, settings, compartment.connectors),
+		...sharedPartFile(list, PartKind.key, settings, compartment.keys),
+	};
 	const single: CutList = {
 		compartments: [compartment],
 		connectors: list.connectors && compartment.connectors > 0 ? { ...list.connectors, quantity: compartment.connectors } : undefined,
-		totalParts: compartment.parts.reduce((sum, p) => sum + p.quantity, 0) + compartment.connectors,
+		keys: list.keys && compartment.keys > 0 ? { ...list.keys, quantity: compartment.keys } : undefined,
+		totalParts: compartment.parts.reduce((sum, p) => sum + p.quantity, 0) + compartment.connectors + compartment.keys,
 	};
 	return zipSync({
 		...encode(files),

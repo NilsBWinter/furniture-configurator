@@ -114,7 +114,7 @@ import { createBox } from '@/logic/box';
 import { addConnectors, freeSpot } from '@/logic/layoutChecks';
 import { calculateGrid, resetGrid } from '@/logic/boxGrid';
 import { downloadBoxSVG } from '@/logic/svg';
-import { compartmentLabel, compartmentParts, numberCompartments, partName } from '@/logic/shelf';
+import { compartmentLabel, compartmentParts, connectorNotches, numberCompartments, partName } from '@/logic/shelf';
 import PartPreview from '@/components/PartPreview.vue';
 import { shelfParts } from '@/logic/shelf3d';
 
@@ -145,11 +145,18 @@ const compartmentNumbers = computed(() => numberCompartments(userBoxes));
 const invalidBoxes = computed(() => userBoxes.filter((box) => !box.validDimensions));
 
 const show3d = ref(false);
-const parts3d = computed(() => shelfParts(userBoxes, basicBox, project.rows ?? 0, project.material, project.machine));
+const parts3d = computed(() => shelfParts(userBoxes, basicBox, project.rows ?? 0, project.material, project.machine, project.options.spareNotches));
 
 /** The parts of the selected compartment, drawn at one scale so their sizes compare */
 const activeParts = computed(() =>
-	activeBox.value && project.material.thickness ? compartmentParts(activeBox.value, project.material, 'Millimeter') : [],
+	activeBox.value && project.material.thickness
+		? compartmentParts(
+				activeBox.value,
+				project.material,
+				'Millimeter',
+				connectorNotches(activeBox.value, userBoxes, project.options.spareNotches),
+			)
+		: [],
 );
 const partScale = computed(() => 180 / Math.max(1, ...activeParts.value.flatMap((p) => [p.width, p.height])));
 

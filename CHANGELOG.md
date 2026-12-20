@@ -4,6 +4,62 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.5.2
+
+### Changed
+- Connector notches are only cut where a connector goes: a side panel gets
+  the notch at the bottom and/or the top edge, and only the bottom or the top
+  panel the T-shaped notch, depending on where the neighbour is connected.
+  The cut list, downloads, sheets, guide and 3D view follow this; a
+  compartment gets the same side panel twice only when both sides are notched
+  alike.
+
+### Added
+- Option "Also cut notches for connectors that are not used yet" in the
+  machine step (off by default): every side with a connection ticked gets
+  both notches, so the compartments can be rearranged later. Saved with the
+  project.
+
+## 2.5.1
+
+### Added
+- The layout check warns when a compartment stands with a side panel on the
+  middle of a long top panel, which can sag: when the panel spans more than
+  50 × the material thickness (300 mm for 6 mm plywood, 150 mm for 3 mm). It
+  suggests standing the side panels above side panels, a narrower compartment
+  below, or thicker material. The factor is a rule of thumb for light loads.
+
+## 2.5.0
+
+### Changed
+- Compartments are built like crates: the top and bottom panels lie at the very
+  top and bottom of the side panels, joined with fingers at the corners and
+  flush with the outside. Compartments stand panel on panel, so:
+  - a stack of compartments ends exactly as high as a tall compartment beside
+    it, and the top connector between them lines up (before, every stacked
+    compartment sank 10 mm into the one below);
+  - a wide compartment lies flat on the compartments below it, with no joints
+    in the middle and no gap;
+  - a compartment may stand anywhere on the ones below; the layout check only
+    warns when it sticks out past them.
+- Connectors lie in notches at the top and bottom edge of the touching side
+  panels, flush with the panels. The guide says to push the bottom connector
+  into the left compartment before placing it, and to drop the top connector
+  in once both compartments stand.
+- The back panel stands between the top and bottom panel, held by its tabs in
+  the side panels; the top and bottom panels no longer have a slot for it.
+- Top and bottom panel are separate parts (TOP, BOTTOM) with their engraved
+  name nearer to the front.
+- Parts cut with an earlier version do not fit parts of this version.
+
+### Added
+- Keys between stacked compartments: a stepped piece through a narrow slot in
+  the lower compartment's top panel and a wide slot in the upper one's bottom
+  panel. Its step rests on the lower panel, so it cannot fall through, and it
+  ends flush with both panels. One key per compartment below, in the middle of
+  where they touch; listed in the cut list, the downloads, the sheets, the 3D
+  view and the build guide.
+
 ## 2.4.1
 
 ### Added

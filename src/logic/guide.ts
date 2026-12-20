@@ -1,6 +1,16 @@
 import { type Box } from './calculator';
 import { t } from '@/i18n';
-import { compartmentLabel, connectorsOf, findConnections, numberCompartments, sortedCompartments } from './shelf';
+import {
+	type StackKey,
+	compartmentLabel,
+	compartmentsBelow,
+	connectorNotches,
+	findConnections,
+	numberCompartments,
+	sameSides,
+	sortedCompartments,
+	stackKeys,
+} from './shelf';
 
 /**
  * One instruction of the build guide. Steps are data, the wording comes from {@link stepText},
@@ -11,16 +21,17 @@ export type GuideStep =
 	| { type: 'clean' }
 	| { type: 'sort' }
 	| { type: 'testFit' }
-	| { type: 'backToPlate' }
-	| { type: 'secondPlate' }
-	| { type: 'sideFlat'; sides: 'same' | 'leftRight' }
 	| { type: 'plateIntoSide'; sides: 'same' | 'leftRight' }
+	| { type: 'backIntoSide' }
 	| { type: 'secondSide'; sides: 'same' | 'leftRight' }
 	| { type: 'standUp' }
+	| { type: 'keys'; below: number[] }
+	| { type: 'connectorOut'; right: number }
 	| { type: 'placeOnFloor' }
 	| { type: 'placeOnTop'; below: number[] }
 	| { type: 'placeFloating' }
-	| { type: 'connect'; left: number; right: number; bottom: boolean; top: boolean }
+	| { type: 'connectBottom'; left: number; right: number }
+	| { type: 'connectTop'; left: number; right: number }
 	| { type: 'wallFixing' };
 
 export interface GuideSection {
@@ -30,16 +41,24 @@ export interface GuideSection {
 	steps: GuideStep[];
 }
 
-/** Compartments directly below a box: their top edge is the box's bottom edge and they overlap horizontally */
-export function compartmentsBelow(box: Box, boxes: readonly Box[]): Box[] {
-	return boxes.filter((other) => other !== box && other.y === box.y + box.h && other.x < box.x + box.w && box.x < other.x + other.w);
-}
+export { compartmentsBelow };
 
 /**
  * The build guide for a shelf: prepare the parts, then build and place every compartment in building order.
  * `floorRow` is the grid row below the shelf (the number of rows); without it the lowest compartment stands on the floor.
+ * `keys` are the keys between stacked compartments, see stackKeys().
+ *
+ * Connectors: one at the bottom is pushed into the left compartment from below before it is placed,
+ * so the right one is lowered over it (the left one is always built first, as their bottoms line up).
+ * One at the top drops in from above once both stand, before anything is placed on them.
  */
-export function buildGuide(boxes: readonly Box[], totalParts: number, floorRow?: number): GuideSection[] {
+export function buildGuide(
+	boxes: readonly Box[],
+	totalParts: number,
+	floorRow?: number,
+	keys: readonly StackKey[] = stackKeys(boxes, {}),
+	spareNotches = false,
+): GuideSection[] {
 	if (boxes.length === 0) return [];
 
 	const numbers = numberCompartments(boxes);
@@ -56,10 +75,19 @@ export function buildGuide(boxes: readonly Box[], totalParts: number, floorRow?:
 
 	for (const box of sortedCompartments(boxes)) {
 		const number = numberOf(box);
-		const sides = box.connectorLeft === box.connectorRight ? 'same' : 'leftRight';
-		const steps: GuideStep[] = box.backSide
-			? [{ type: 'backToPlate' }, { type: 'secondPlate' }, { type: 'sideFlat', sides }, { type: 'secondSide', sides }, { type: 'standUp' }]
-			: [{ type: 'plateIntoSide', sides }, { type: 'secondSide', sides }, { type: 'standUp' }];
+		const sides = sameSides(connectorNotches(box, boxes, spareNotches)) ? 'same' : 'leftRight';
+		const steps: GuideStep[] = [
+			{ type: 'plateIntoSide', sides },
+			...(box.backSide ? [{ type: 'backIntoSide' } as const] : []),
+			{ type: 'secondSide', sides },
+			{ type: 'standUp' },
+		];
+
+		const keyed = keys.filter((key) => key.upper === box).map((key) => numberOf(key.lower));
+		if (keyed.length > 0) steps.push({ type: 'keys', below: keyed.sort((a, b) => a - b) });
+		for (const connection of connections) {
+			if (connection.bottom && connection.left === box) steps.push({ type: 'connectorOut', right: numberOf(connection.right) });
+		}
 
 		if (box.y + box.h === floor) steps.push({ type: 'placeOnFloor' });
 		else {
@@ -67,13 +95,12 @@ export function buildGuide(boxes: readonly Box[], totalParts: number, floorRow?:
 			steps.push(below.length > 0 ? { type: 'placeOnTop', below: below.sort((a, b) => a - b) } : { type: 'placeFloating' });
 		}
 
-		// A connector goes in as soon as both of its compartments stand in place
 		for (const connection of connections) {
 			const left = numberOf(connection.left);
 			const right = numberOf(connection.right);
-			if (Math.max(left, right) === number && connectorsOf(connection) > 0) {
-				steps.push({ type: 'connect', left, right, bottom: connection.bottom, top: connection.top });
-			}
+			if (connection.bottom && connection.right === box) steps.push({ type: 'connectBottom', left, right });
+			// The top connector goes in as soon as both compartments stand in place
+			if (connection.top && Math.max(left, right) === number) steps.push({ type: 'connectTop', left, right });
 		}
 
 		sections.push({ kind: 'compartment', number, steps });
@@ -90,17 +117,18 @@ export function stepText(step: GuideStep): string {
 	switch (step.type) {
 		case 'cut':
 			return t('guide.step.cut', { n: step.parts });
-		case 'sideFlat':
 		case 'plateIntoSide':
 			return t(`guide.step.${step.type}`, { side: sidePanel(step.sides) });
 		case 'secondSide':
 			return t(step.sides === 'same' ? 'guide.step.secondSide' : 'guide.step.secondSideRight');
 		case 'placeOnTop':
-			return t('guide.step.placeOnTop', { below: step.below.map(compartmentLabel).join(t('guide.and')) });
-		case 'connect': {
-			const key = step.bottom && step.top ? 'connectBoth' : step.bottom ? 'connectBottom' : 'connectTop';
-			return t(`guide.step.${key}`, { a: compartmentLabel(step.left), b: compartmentLabel(step.right) });
-		}
+		case 'keys':
+			return t(`guide.step.${step.type}`, { below: step.below.map(compartmentLabel).join(t('guide.and')), n: step.below.length });
+		case 'connectorOut':
+			return t('guide.step.connectorOut', { b: compartmentLabel(step.right) });
+		case 'connectBottom':
+		case 'connectTop':
+			return t(`guide.step.${step.type}`, { a: compartmentLabel(step.left), b: compartmentLabel(step.right) });
 		default:
 			return t(`guide.step.${step.type}`);
 	}

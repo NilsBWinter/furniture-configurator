@@ -85,17 +85,17 @@ function load(data: ReturnType<typeof exampleProject>) {
 describe('shelfParts', () => {
 	it('lays the cut outlines of every part into the compartment', () => {
 		const parts = shelfParts([at(0, 2, 600, 750, { back: true })], basicBox, 4, { thickness: 6 }, laser);
-		expect(parts.map((p) => p.kind)).toEqual([PartKind.leftSide, PartKind.rightSide, PartKind.plate, PartKind.plate, PartKind.back]);
+		expect(parts.map((p) => p.kind)).toEqual([PartKind.leftSide, PartKind.rightSide, PartKind.bottom, PartKind.top, PartKind.back]);
 		const [left, right, bottom, top, back] = parts.map(bounds);
 		expect(left).toEqual({ min: [0, 0, 0], max: [6, 600, 300] });
 		expect(right).toEqual({ min: [744, 0, 0], max: [750, 600, 300] });
-		// The tabs of the panels reach through the side panels
-		expect(bottom).toEqual({ min: [0, 20, 0], max: [750, 26, 300] });
-		expect(top).toEqual({ min: [0, 600 - 20 - 12, 0], max: [750, 600 - 20 - 6, 300] });
-		// The back panel's tabs reach into the side panels and into the top and bottom panels
-		expect(back).toEqual({ min: [0, 20, 284], max: [750, 574, 290] });
+		// The panels lie at the very bottom and top, their tabs reach to the outside of the side panels
+		expect(bottom).toEqual({ min: [0, 0, 0], max: [750, 6, 300] });
+		expect(top).toEqual({ min: [0, 594, 0], max: [750, 600, 300] });
+		// The back panel stands between them, its tabs in the side panels
+		expect(back).toEqual({ min: [0, 6, 284], max: [750, 594, 290] });
 		// Slots are holes, at nominal size (the kerf is left out)
-		expect(parts[0].holes.length).toBeGreaterThanOrEqual(6);
+		expect(parts[0].holes).toHaveLength(2);
 	});
 
 	it('puts stacked compartments on top of the ones below', () => {
@@ -108,9 +108,33 @@ describe('shelfParts', () => {
 		const boxes = [at(0, 2, 600, 375, { right: true }), at(1, 2, 600, 375, { left: true })];
 		const connectors = shelfParts(boxes, basicBox, 4, { thickness: 6 }, laser).filter((p) => p.kind === PartKind.connector);
 		expect(connectors.map(bounds)).toEqual([
-			{ min: [375 - 24, 20, 120], max: [375 + 24, 26, 180] },
-			{ min: [375 - 24, 568, 120], max: [375 + 24, 574, 180] },
+			{ min: [375 - 24, 0, 120], max: [375 + 24, 6, 120 + 60] },
+			{ min: [375 - 24, 594, 120], max: [375 + 24, 600, 120 + 60] },
 		]);
+	});
+
+	it('stands stacked compartments panel on panel, with a key through both panels', () => {
+		const lower = at(0, 3, 300, 750);
+		const upper = at(0, 2, 300, 375);
+		const parts = shelfParts([lower, upper], basicBox, 4, { thickness: 6 }, laser);
+		const topOfLower = parts.find((p) => p.kind === PartKind.top && p.boxId === lower.id)!;
+		const bottomOfUpper = parts.find((p) => p.kind === PartKind.bottom && p.boxId === upper.id)!;
+		expect(bounds(topOfLower).max[1]).toBe(300);
+		expect(bounds(bottomOfUpper).min[1]).toBe(300);
+		const keys = parts.filter((p) => p.kind === PartKind.key);
+		expect(keys.map(bounds)).toEqual([{ min: [187.5 - 30, 294, 147], max: [187.5 + 30, 306, 153] }]);
+		expect(overlaps(parts, 1.1)).toEqual([]);
+	});
+
+	it('lines up the top connector of a tall compartment with a stack of two beside it', () => {
+		const tall = at(0, 2, 600, 375, { right: true });
+		const lower = at(1, 3, 300, 375, { left: true });
+		const upper = at(1, 2, 300, 375, { left: true });
+		const parts = shelfParts([tall, lower, upper], basicBox, 4, { thickness: 6 }, laser);
+		const [, top] = parts.filter((p) => p.kind === PartKind.connector).map(bounds);
+		const topPanels = parts.filter((p) => p.kind === PartKind.top && p.boxId !== lower.id).map(bounds);
+		for (const panel of topPanels) expect([panel.min[1], panel.max[1]]).toEqual([top.min[1], top.max[1]]);
+		expect(overlaps(parts, 1.1)).toEqual([]);
 	});
 
 	it('draws nothing without a material thickness', () => {
@@ -120,6 +144,15 @@ describe('shelfParts', () => {
 	it('fits every tab into its slot: no two parts of the test shelf overlap', () => {
 		const parts = load(testShelfProject());
 		expect(parts.filter((p) => p.kind === PartKind.connector)).toHaveLength(4);
+		expect(parts.filter((p) => p.kind === PartKind.key)).toHaveLength(3);
+		expect(overlaps(parts, 1.1)).toEqual([]);
+	});
+
+	it('fits with spare notches too', () => {
+		setActivePinia(createPinia());
+		const project = useProjectStore();
+		project.load(testShelfProject());
+		const parts = shelfParts(project.userBoxes, project.basicBox, project.rows ?? 0, project.material, project.machine, true);
 		expect(overlaps(parts, 1.1)).toEqual([]);
 	});
 
@@ -137,7 +170,7 @@ describe('shelfParts', () => {
 
 	it('finds an overlap when a part is out of place', () => {
 		const parts = load(testShelfProject());
-		const plate = parts.find((p) => p.kind === PartKind.plate)!;
+		const plate = parts.find((p) => p.kind === PartKind.bottom)!;
 		plate.origin = [plate.origin[0], plate.origin[1] + 2, plate.origin[2]];
 		expect(overlaps(parts, 1.1).length).toBeGreaterThan(0);
 	});

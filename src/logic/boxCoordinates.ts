@@ -1,5 +1,5 @@
 import makerjs, { type IModel, type IModelMap, type IPathLine, type IPathMap, unitType } from 'makerjs';
-import { type Box, type Material, Connector, type Machine, type Unit, effectiveKerf, usesDogbones } from './calculator';
+import { type Box, type Material, type Machine, type Unit, effectiveKerf, usesDogbones } from './calculator';
 import { compensateKerf } from './kerf';
 
 /**
@@ -9,8 +9,11 @@ export enum Components {
 	leftSide = 'leftSide',
 	rightSide = 'rightSide',
 	connector = 'connector',
+	/** The bottom panel */
 	groundSide = 'groundSide',
+	topSide = 'topSide',
 	backSide = 'backSide',
+	key = 'key',
 }
 /**
  * Typedefinition for the Coordinate Components of a Box
@@ -19,8 +22,60 @@ export type Coordinates = {
 	[key in Components]: IModel;
 };
 
+/** Width of a key's narrow half (in the lower compartment's top panel), in millimeters */
+export const KEY_NARROW_MM = 40;
+/** Width of a key's wide half (in the upper compartment's bottom panel), in millimeters */
+export const KEY_WIDE_MM = 60;
+
 /**
- * Function to create the Coordinates of a box for rendering & export
+ * Where keys join a compartment to the ones above and below it: the middle of each key,
+ * measured from the compartment's left edge, in the unit in use
+ */
+export interface KeySlots {
+	/** Narrow slots in the top panel, for compartments standing on this one */
+	top: number[];
+	/** Wide slots in the bottom panel, for the compartments this one stands on */
+	bottom: number[];
+}
+
+/** Where a compartment's side panels have a connector: at the bottom and/or the top, per side */
+export interface ConnectorNotches {
+	left: { bottom: boolean; top: boolean };
+	right: { bottom: boolean; top: boolean };
+}
+
+/** Notches at the bottom and the top of every side with a connector, as ticked on the compartment */
+export function notchesFromFlags(box: Pick<Box, 'connectorLeft' | 'connectorRight'>): ConnectorNotches {
+	return {
+		left: { bottom: box.connectorLeft, top: box.connectorLeft },
+		right: { bottom: box.connectorRight, top: box.connectorRight },
+	};
+}
+
+/**
+ * The cut outlines of a compartment. It is built like a crate: the top and bottom panels lie
+ * at the very top and bottom of the side panels, joined to them with fingers at the corners,
+ * so compartments stand panel on panel and every compartment starts and ends on its grid line.
+ *
+ * Side panel (x = depth from the front, y = height): along the top and bottom edge, five fields
+ * of a fifth of the depth each. The 2nd and 4th field are notched one material thickness deep;
+ * the panels' tabs fill these notches, flush with the outside. With a connector on that side the
+ * middle field is notched too, for the connector.
+ *
+ * Top/bottom panel (x = width, y = depth from the front): tabs on the 2nd and 4th field of the
+ * left and right edge reach to the outside of the side panels; a T-shaped notch in the middle of
+ * the edge holds a connector.
+ *
+ * Connector notches are only cut where `notches` says (by default on every level of a side with a
+ * connector, see connectorNotches() for only the ones in use).
+ *
+ * Connector: lies in the plane of the top or bottom panels, across the two touching side panels,
+ * its ends in the T-shaped notches of both compartments' panels. It drops in from above (top) or
+ * is pushed in from below (bottom), and ends flush with the panels.
+ *
+ * Key: a stepped piece, two material thicknesses high, through a narrow slot in the lower
+ * compartment's top panel and a wide slot in the upper compartment's bottom panel. The step
+ * rests on the lower panel, so it cannot fall through, and it ends flush with both panels.
  *
  * All parts are drawn at their nominal size first. For machines that need it
  * (lasercutter), the outlines are then compensated for the kerf, see compensateKerf().
@@ -29,8 +84,16 @@ export type Coordinates = {
  * @param material Material of the Box
  * @param machine Machine the parts are cut with
  * @param unit Unit of all dimensions (box, material, machine)
+ * @param keys Slots for the keys to the compartments above and below, see stackKeys()
  */
-export function boxCoordinates(box: Box, material: Material, machine: Machine, unit: Unit = 'Millimeter'): Coordinates {
+export function boxCoordinates(
+	box: Box,
+	material: Material,
+	machine: Machine,
+	unit: Unit = 'Millimeter',
+	keys: KeySlots = { top: [], bottom: [] },
+	notches: ConnectorNotches = notchesFromFlags(box),
+): Coordinates {
 	const dogboneRadius = machine.dogboneRadius ? machine.dogboneRadius : 0;
 
 	const boxHeight = box.height;
@@ -41,40 +104,30 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine, u
 	const mm = makerjs.units.conversionScale(unitType.Millimeter, unitType[unit]);
 
 	const materialThickness = material.thickness ? material.thickness : 0;
-	const boxTenonSize = 10 * mm;
-	const boxPositiveTenons = 2;
-	const boxNegativeTenons = boxPositiveTenons + 1;
-	const boxTenonsSum = boxPositiveTenons + boxNegativeTenons;
-
-	const slotOffSetEdgeX = 20 * mm;
-	const slotOffSetEdgeY = 10 * mm + boxTenonSize;
+	const t = materialThickness;
+	const fields = 5;
+	const field = boxDepth / fields;
 	const slotHeight = materialThickness;
-	const slotWidth = boxDepth / boxTenonsSum;
 
 	// How the parts sit in a compartment (side panel coordinates: x = depth, y = height):
-	// - the top/bottom panels' tabs sit `plateTenonOffset` from the front and back edge
-	// - the bottom panel's lower face is `bottomPlateY` above the bottom edge
-	// - the top panel sits one material thickness lower than the mirrored position, so
-	//   the connector slot above it (2 × thickness tall) stays closed below the top edge
+	// - the bottom panel's lower face is the compartment's bottom edge, the top panel's upper face its top edge
 	// - the back panel stands `backInset` in front of the back edge, between both panels
-	const plateTenonOffset = Math.min(slotOffSetEdgeX * 2, boxDepth / 10);
-	const bottomPlateY = slotOffSetEdgeY;
-	const topPlateY = boxHeight - slotOffSetEdgeY - 2 * materialThickness;
-	const backInset = slotOffSetEdgeX / 2;
-	const backHeight = topPlateY + materialThickness - bottomPlateY;
+	const bottomPlateY = 0;
+	const topPlateY = boxHeight - materialThickness;
+	const backInset = 10 * mm;
+	const backHeight = topPlateY - bottomPlateY - materialThickness;
 	const backGap = 10 * mm;
 
-	const connectorTenonWidth = slotWidth;
+	const connectorTenonWidth = field;
 	const connectorTenonLength = materialThickness * 2;
 
 	// Tabs on the back panel's left/right edges; left out if the back panel is too low for them
-	const backTenonWidthRaw = Math.min(backHeight / boxTenonsSum, (backHeight - 2 * (materialThickness + backGap)) / 3);
+	const backTenonWidthRaw = Math.min(backHeight / fields, (backHeight - 2 * backGap) / 3);
 	const backTenonWidth = backTenonWidthRaw >= materialThickness / 2 ? backTenonWidthRaw : 0;
 	const backTenonLength = materialThickness;
-	const backTenonOffset = materialThickness + backGap;
-	const backCenterTenonWidth = boxWidth / boxTenonsSum;
+	const backTenonOffset = backGap;
 
-	// Extra room in the holes and notches the tabs and connectors go into
+	// Extra room in the holes and notches the tabs, connectors and keys go into
 	const play = machine.jointPlay ?? 0;
 
 	/** A slot (hole) of the nominal size with its lower left corner at x/y, enlarged by the joint play on all sides */
@@ -87,174 +140,71 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine, u
 	}
 
 	/**
-	 * function to create the Coordinates of a Side Component of a Box
-	 *
-	 * @param connector Connector Type of the Box
-	 * @param side Side if left or right side should be created
+	 * A closed outline through the given corner points. Repeated points and points on a straight
+	 * line are dropped. On a CNC mill, every inside corner gets a dogbone.
 	 */
-	function boxSide(connector: Connector, side: 'LEFT' | 'RIGHT'): IModel {
-		const bottomLine: IModel = {};
-		const topLine: IModel = {};
+	function outlineModel(corners: number[][]): IModel {
+		const same = (a: number[], b: number[]) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
+		let points = corners.filter((p, i) => !same(p, corners[(i + corners.length - 1) % corners.length]));
+		const turn = (a: number[], p: number[], b: number[]) => (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]);
+		points = points.filter((p, i) => Math.abs(turn(points[(i + points.length - 1) % points.length], p, points[(i + 1) % points.length])) > 1e-9);
+		// Counter-clockwise, so a clockwise turn is an inside corner
+		const area = points.reduce((sum, p, i) => sum + p[0] * points[(i + 1) % points.length][1] - points[(i + 1) % points.length][0] * p[1], 0);
+		if (area < 0) points.reverse();
 
-		for (let i = 0; i < boxTenonsSum; i++) {
-			const points1 = [(boxDepth / boxTenonsSum) * i, i % 2 !== 0 ? boxTenonSize : 0];
-			const points2 = [(boxDepth / boxTenonsSum) * (i + 1), i % 2 !== 0 ? boxTenonSize : 0];
-			if (typeof bottomLine.paths === 'undefined') bottomLine.paths = {};
-			bottomLine.paths[i] = new makerjs.paths.Line(points1, points2);
-			if (i + 1 < boxTenonsSum) {
-				const points3 = [(boxDepth / boxTenonsSum) * (i + 1), (i + 1) % 2 !== 0 ? boxTenonSize : 0];
-				bottomLine.paths[`${i}.${i}`] = new makerjs.paths.Line(points2, points3);
-			}
-		}
-
-		for (let i = 0; i < boxTenonsSum; i++) {
-			const points1 = [(boxDepth / boxTenonsSum) * i, boxHeight - (i % 2 !== 0 ? 0 : boxTenonSize)];
-			const points2 = [(boxDepth / boxTenonsSum) * (i + 1), boxHeight - (i % 2 !== 0 ? 0 : boxTenonSize)];
-			if (typeof topLine.paths === 'undefined') topLine.paths = {};
-			topLine.paths[i] = new makerjs.paths.Line(points1, points2);
-			if (i + 2 <= boxTenonsSum) {
-				const points3 = [(boxDepth / boxTenonsSum) * (i + 1), boxHeight - ((i + 1) % 2 !== 0 ? 0 : boxTenonSize)];
-				topLine.paths[`${i}.${i}`] = new makerjs.paths.Line(points2, points3);
-			}
-		}
-
-		// if machine is from type CNC (future: if a machine needs dogbones)
+		const lines: IPathLine[] = points.map((p, i) => new makerjs.paths.Line(p, points[(i + 1) % points.length]));
+		const paths: IPathMap = {};
+		lines.forEach((line, i) => (paths[`l${i}`] = line));
 		if (usesDogbones(machine)) {
-			const bottomLineDogbone: IModel = {};
-			const topLineDogbone: IModel = {};
-			for (let i = 0; i < boxTenonsSum - 1; i++) {
-				if (typeof bottomLineDogbone.paths === 'undefined') bottomLineDogbone.paths = {};
-				if (typeof topLineDogbone.paths === 'undefined') topLineDogbone.paths = {};
-				if (typeof bottomLine.paths === 'undefined') throw new Error('No path for bottomLine.paths');
-				if (typeof topLine.paths === 'undefined') throw new Error('No path for topLine.paths');
-
-				if (i % 2 === 0) {
-					bottomLineDogbone.paths[`dogbone-${i}`] = makerjs.path.dogbone(
-						bottomLine.paths[`${i}.${i}`] as IPathLine,
-						bottomLine.paths[`${i + 1}`] as IPathLine,
-						dogboneRadius,
-					);
-					topLineDogbone.paths[`dogbone-${i}`] = makerjs.path.dogbone(
-						topLine.paths[`${i}`] as IPathLine,
-						topLine.paths[`${i}.${i}`] as IPathLine,
-						dogboneRadius,
-					);
-				} else {
-					bottomLineDogbone.paths[`dogbone-${i}`] = makerjs.path.dogbone(
-						bottomLine.paths[`${i}`] as IPathLine,
-						bottomLine.paths[`${i}.${i}`] as IPathLine,
-						dogboneRadius,
-					);
-					topLineDogbone.paths[`dogbone-${i}`] = makerjs.path.dogbone(
-						topLine.paths[`${i}.${i}`] as IPathLine,
-						topLine.paths[`${i + 1}`] as IPathLine,
-						dogboneRadius,
-					);
-				}
-			}
-
-			bottomLine.paths = { ...bottomLine.paths, ...bottomLineDogbone.paths };
-			topLine.paths = { ...topLine.paths, ...topLineDogbone.paths };
+			points.forEach((p, i) => {
+				if (turn(points[(i + points.length - 1) % points.length], p, points[(i + 1) % points.length]) >= 0) return;
+				// The corner at point i joins the line ending there and the one starting there
+				const before = (i + lines.length - 1) % lines.length;
+				const dogbone = makerjs.path.dogbone(lines[before], lines[i], dogboneRadius);
+				if (dogbone) paths[`dogbone${i}`] = dogbone;
+			});
 		}
+		return { paths };
+	}
 
-		const leftLine = new makerjs.paths.Line([0, 0], [0, boxHeight - boxTenonSize]);
-		const rightLine = new makerjs.paths.Line([boxDepth, 0], [boxDepth, boxHeight - boxTenonSize]);
-
-		/**
-		 * Function to create the Points of the Horizontal Slots of the side Components for the bottom & top Component
-		 *
-		 * @param side left or right side to create horizontal slots on
-		 * @param height height of the slots
-		 * @param width width of the slots
-		 * @param offSetEdgeY offset to the outer Edge on the Y Axis
-		 * @param offSetEdgeX offset to the outer Edge on the X Axis
-		 */
-		function slotPointsHorizontal(side: 'LEFT' | 'RIGHT', height: number, width: number, offSetEdgeY: number, offSetEdgeX: number): IModel[] {
-			// The connector slots are twice as tall as the panel: the connector is pushed
-			// through above the panel and then dropped into the panel's T-shaped notch
-			const connectorSlotHeight = height * 2;
-			const bottomLeft = slot(width, height, offSetEdgeX, offSetEdgeY);
-			const bottomRight = slot(width, height, boxDepth - offSetEdgeX - width, offSetEdgeY);
-			const topLeft = slot(width, height, offSetEdgeX, topPlateY);
-			const topRight = slot(width, height, boxDepth - offSetEdgeX - width, topPlateY);
-			const bottomMid = slot(width, connectorSlotHeight, boxDepth / 2 - width / 2, offSetEdgeY);
-			const topMid = slot(width, connectorSlotHeight, boxDepth / 2 - width / 2, topPlateY);
-
-			const models: IModel[] = [
-				// new makerjs.models.ConnectTheDots(true, bottomLeft),
-				bottomLeft,
-				bottomRight,
-				topLeft,
-				topRight,
-			];
-
-			if (connector === side || connector === 'BOTH') {
-				models.push(bottomMid);
-				models.push(topMid);
-			}
-
-			return models;
-		}
-
-		/**
-		 * Function to create the Points of the Vertical Slots of the side Components for the back Component
-		 *
-		 * @param side left or right side to create horizontal slots on
-		 * @param height height of the slots
-		 * @param width width of the slots
-		 * @param offSetEdgeY offset to the outer Edge on the Y Axis
-		 * @param offSetEdgeX offset to the outer Edge on the X Axis
-		 * @param box box to create Coordinates for
-		 */
-		function slotPointsVertical(
-			backSlotHeight: number,
-			backSlotWidth: number,
-			offSetEdgeY: number,
-			offSetEdgeX: number,
-		): { top: IModel; bottom: IModel } {
-			const xPos = boxDepth - offSetEdgeX - backSlotWidth;
-
-			const top = slot(backSlotWidth, backSlotHeight, xPos, topPlateY - backGap - backSlotHeight);
-			const bottom = slot(backSlotWidth, backSlotHeight, xPos, offSetEdgeY);
-
-			const models: { top: IModel; bottom: IModel } = {
-				top,
-				bottom,
+	/**
+	 * The side panel: fingers at the corners, notches for the panels' tabs (and the connector)
+	 * along the top and bottom edge, slots for the back panel
+	 */
+	function boxSide(side: 'left' | 'right'): IModel {
+		/** The fields of an edge that are notched, and where each field starts */
+		const fieldsOf = (connector: boolean) => {
+			const notched = (i: number) => i % 2 === 1 || (i === 2 && connector);
+			// A notch is wider by the joint play, the finger beside it that much narrower
+			const at = (i: number) => {
+				if (i <= 0 || i >= fields || notched(i) === notched(i - 1)) return i * field;
+				return i * field + (notched(i) ? -play / 2 : play / 2);
 			};
-
-			return models;
-		}
-
-		let slotVTop = {};
-		let slotVBottom = {};
-
-		if (box.backSide && backTenonWidth > 0) {
-			const slots = slotPointsVertical(backTenonWidth, slotHeight, bottomPlateY + backTenonOffset, backInset);
-			slotVTop = slots.top;
-			slotVBottom = slots.bottom;
-		}
-
-		const boxSidePaths: IModel = {
-			models: {
-				top: topLine,
-				bottom: bottomLine,
-				slotPointsVerticalTop: slotVTop,
-				slotPointsVerticalBottom: slotVBottom,
-			},
-			paths: {
-				left: leftLine,
-				right: rightLine,
-			},
+			return { notched, at };
 		};
+		const bottom = fieldsOf(notches[side].bottom);
+		const top = fieldsOf(notches[side].top);
 
-		// Add the horizontal slots keyed by their index ('0', '1', ...), as Object.assign did with the array before
-		const slotModels: IModelMap = {};
-		slotPointsHorizontal(side, slotHeight, slotWidth, bottomPlateY, plateTenonOffset).forEach((model, index) => {
-			slotModels[index] = model;
-		});
-		boxSidePaths.models = { ...boxSidePaths.models, ...slotModels };
+		const outline: number[][] = [];
+		for (let i = 0; i < fields; i++) {
+			const y = bottom.notched(i) ? materialThickness : 0;
+			outline.push([bottom.at(i), y], [bottom.at(i + 1), y]);
+		}
+		for (let i = fields - 1; i >= 0; i--) {
+			const y = top.notched(i) ? boxHeight - materialThickness : boxHeight;
+			outline.push([top.at(i + 1), y], [top.at(i), y]);
+		}
+		const model = outlineModel(outline);
 
-		return boxSidePaths;
+		// Slots for the back panel's side tabs, near the back edge
+		if (box.backSide && backTenonWidth > 0) {
+			const x = boxDepth - backInset - slotHeight;
+			model.models = {
+				backBottom: slot(slotHeight, backTenonWidth, x, bottomPlateY + materialThickness + backTenonOffset),
+				backTop: slot(slotHeight, backTenonWidth, x, topPlateY - backTenonOffset - backTenonWidth),
+			};
+		}
+		return model;
 	}
 
 	/**
@@ -315,298 +265,115 @@ export function boxCoordinates(box: Box, material: Material, machine: Machine, u
 	}
 
 	/**
-	 * Function to create the Coordinates of a ground Component of the Box, includes top & bottom Component
-	 *
-	 * @param box Box for which the Component should be created for
-	 * @param material Material of the Box
-	 * @param tenonWidth width of the Tenons of the Box
-	 * @param offSetEdgeX offSet on the X-Axis of the Tenons to the Outer Edge
-	 * @param connectorTenonWidth width of the Connector Tenon (Connector Component to Connect 2 Boxes vertically)
-	 * @param connectorTenonLength length of the Connector Tenon (Connector Component to Connect 2 Boxes vertically)
+	 * The top or bottom panel: tabs into the side panels' notches, a T-shaped notch for each
+	 * connector and the slots for the keys
 	 */
-	function boxGround(
-		box: Box,
-		material: Material,
-		tenonWidth: number,
-		offSetEdgeX: number,
-		connectorTenonWidth: number,
-		connectorTenonLength: number,
-	): IModel {
-		const materialThickness = material.thickness ? material.thickness : 0;
-		const tenonLength = materialThickness;
-		// const sideTenonWidth = slotWidth;
-		const connector = box.connector;
-
-		const backSlotWidth = backCenterTenonWidth;
-		const backSlotHeight = slotHeight;
-		const offSetEdgeY = backInset;
-
-		// Sides
-		const frontLine = new makerjs.paths.Line([tenonLength, 0], [boxWidth - tenonLength, 0]);
-		const backLine = new makerjs.paths.Line([tenonLength, boxDepth], [boxWidth - tenonLength, boxDepth]);
-
-		let leftLine: IPathMap = {
-			left1: new makerjs.paths.Line([tenonLength, 0], [tenonLength, offSetEdgeX]),
-			left2: new makerjs.paths.Line([tenonLength, offSetEdgeX], [0, offSetEdgeX]),
-			left3: new makerjs.paths.Line([0, offSetEdgeX], [0, offSetEdgeX + tenonWidth]),
-			left4: new makerjs.paths.Line([0, offSetEdgeX + tenonWidth], [tenonLength, offSetEdgeX + tenonWidth]),
-			left5: new makerjs.paths.Line([tenonLength, offSetEdgeX + tenonWidth], [tenonLength, boxDepth - tenonWidth - offSetEdgeX]),
-			left6: new makerjs.paths.Line([tenonLength, boxDepth - tenonWidth - offSetEdgeX], [0, boxDepth - tenonWidth - offSetEdgeX]),
-			left7: new makerjs.paths.Line([0, boxDepth - tenonWidth - offSetEdgeX], [0, boxDepth - offSetEdgeX]),
-			left8: new makerjs.paths.Line([0, boxDepth - offSetEdgeX], [tenonLength, boxDepth - offSetEdgeX]),
-			left9: new makerjs.paths.Line([tenonLength, boxDepth - offSetEdgeX], [tenonLength, boxDepth]),
-		};
-
-		let rightLine: IPathMap = {
-			right1: new makerjs.paths.Line([boxWidth - tenonLength, 0], [boxWidth - tenonLength, offSetEdgeX]),
-			right2: new makerjs.paths.Line([boxWidth - tenonLength, offSetEdgeX], [boxWidth, offSetEdgeX]),
-			right3: new makerjs.paths.Line([boxWidth, offSetEdgeX], [boxWidth, offSetEdgeX + tenonWidth]),
-			right4: new makerjs.paths.Line([boxWidth, offSetEdgeX + tenonWidth], [boxWidth - tenonLength, offSetEdgeX + tenonWidth]),
-			right5: new makerjs.paths.Line(
-				[boxWidth - tenonLength, offSetEdgeX + tenonWidth],
-				[boxWidth - tenonLength, boxDepth - tenonWidth - offSetEdgeX],
-			),
-			right6: new makerjs.paths.Line(
-				[boxWidth - tenonLength, boxDepth - tenonWidth - offSetEdgeX],
-				[boxWidth, boxDepth - tenonWidth - offSetEdgeX],
-			),
-			right7: new makerjs.paths.Line([boxWidth, boxDepth - tenonWidth - offSetEdgeX], [boxWidth, boxDepth - offSetEdgeX]),
-			right8: new makerjs.paths.Line([boxWidth, boxDepth - offSetEdgeX], [boxWidth - tenonLength, boxDepth - offSetEdgeX]),
-			right9: new makerjs.paths.Line([boxWidth - tenonLength, boxDepth - offSetEdgeX], [boxWidth - tenonLength, boxDepth]),
-		};
-
-		// if machine is from type CNC (future: if a machine needs dogbones)
-		if (usesDogbones(machine)) {
-			const leftLineDogBones: IPathMap = {
-				dogboneLeft1: makerjs.path.dogbone(leftLine.left1 as IPathLine, leftLine.left2 as IPathLine, dogboneRadius),
-				dogboneLeft2: makerjs.path.dogbone(leftLine.left4 as IPathLine, leftLine.left5 as IPathLine, dogboneRadius),
-				dogboneLeft3: makerjs.path.dogbone(leftLine.left5 as IPathLine, leftLine.left6 as IPathLine, dogboneRadius),
-				dogboneLeft4: makerjs.path.dogbone(leftLine.left8 as IPathLine, leftLine.left9 as IPathLine, dogboneRadius),
-			};
-
-			const rightLineDogBones: IPathMap = {
-				dogboneRight1: makerjs.path.dogbone(rightLine.right1 as IPathLine, rightLine.right2 as IPathLine, dogboneRadius),
-				dogboneRight2: makerjs.path.dogbone(rightLine.right4 as IPathLine, rightLine.right5 as IPathLine, dogboneRadius),
-				dogboneRight3: makerjs.path.dogbone(rightLine.right5 as IPathLine, rightLine.right6 as IPathLine, dogboneRadius),
-				dogboneRight4: makerjs.path.dogbone(rightLine.right8 as IPathLine, rightLine.right9 as IPathLine, dogboneRadius),
-			};
-
-			leftLine = { ...leftLine, ...leftLineDogBones };
-			rightLine = { ...rightLine, ...rightLineDogBones };
-		}
-
+	function boxPlate(which: 'top' | 'bottom'): IModel {
+		const w = boxWidth;
+		const d = boxDepth;
+		const length = connectorTenonLength;
 		// Half widths of the T-shaped notch's neck and head, measured from the middle of the edge
 		const neck = connectorTenonWidth / 4 + play / 2;
 		const head = connectorTenonWidth / 2 + play / 2;
 
-		let connectorSlotLeft: IPathMap = {
-			leftC1: new makerjs.paths.Line([tenonLength, boxDepth / 2 - neck], [tenonLength + connectorTenonLength / 2, boxDepth / 2 - neck]),
-			leftC2: new makerjs.paths.Line(
-				[tenonLength + connectorTenonLength / 2, boxDepth / 2 - neck],
-				[tenonLength + connectorTenonLength / 2, boxDepth / 2 - head],
-			),
-			leftC3: new makerjs.paths.Line(
-				[tenonLength + connectorTenonLength / 2, boxDepth / 2 - head],
-				[tenonLength + connectorTenonLength + connectorTenonLength / 2, boxDepth / 2 - head],
-			),
-			leftC4: new makerjs.paths.Line(
-				[tenonLength + connectorTenonLength + connectorTenonLength / 2, boxDepth / 2 - head],
-				[tenonLength + connectorTenonLength + connectorTenonLength / 2, boxDepth / 2 + head],
-			),
-			leftC5: new makerjs.paths.Line(
-				[tenonLength + connectorTenonLength + connectorTenonLength / 2, boxDepth / 2 + head],
-				[tenonLength + connectorTenonLength / 2, boxDepth / 2 + head],
-			),
-			leftC6: new makerjs.paths.Line(
-				[tenonLength + connectorTenonLength / 2, boxDepth / 2 + head],
-				[tenonLength + connectorTenonLength / 2, boxDepth / 2 + neck],
-			),
-			leftC7: new makerjs.paths.Line([tenonLength + connectorTenonLength / 2, boxDepth / 2 + neck], [tenonLength, boxDepth / 2 + neck]),
-		};
-
-		let connectorSlotRight: IPathMap = {
-			rightC1: new makerjs.paths.Line(
-				[boxWidth - tenonLength, boxDepth / 2 - neck],
-				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 - neck],
-			),
-			rightC3: new makerjs.paths.Line(
-				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 - neck],
-				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 - head],
-			),
-			rightC4: new makerjs.paths.Line(
-				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 - head],
-				[boxWidth - tenonLength - connectorTenonLength - connectorTenonLength / 2, boxDepth / 2 - head],
-			),
-			rightC5: new makerjs.paths.Line(
-				[boxWidth - tenonLength - connectorTenonLength - connectorTenonLength / 2, boxDepth / 2 - head],
-				[boxWidth - tenonLength - connectorTenonLength - connectorTenonLength / 2, boxDepth / 2 + head],
-			),
-			rightC6: new makerjs.paths.Line(
-				[boxWidth - tenonLength - connectorTenonLength - connectorTenonLength / 2, boxDepth / 2 + head],
-				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 + head],
-			),
-			rightC7: new makerjs.paths.Line(
-				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 + head],
-				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 + neck],
-			),
-			rightC8: new makerjs.paths.Line(
-				[boxWidth - tenonLength - connectorTenonLength / 2, boxDepth / 2 + neck],
-				[boxWidth - tenonLength, boxDepth / 2 + neck],
-			),
-		};
-
-		// if machine is from type CNC (future: if a machine needs dogbones)
-		if (usesDogbones(machine)) {
-			const leftConnectorDogBones: IPathMap = {
-				dogboneLeftC1: makerjs.path.dogbone(connectorSlotLeft.leftC2 as IPathLine, connectorSlotLeft.leftC3 as IPathLine, dogboneRadius),
-				dogboneLeftC2: makerjs.path.dogbone(connectorSlotLeft.leftC3 as IPathLine, connectorSlotLeft.leftC4 as IPathLine, dogboneRadius),
-				dogboneLeftC3: makerjs.path.dogbone(connectorSlotLeft.leftC4 as IPathLine, connectorSlotLeft.leftC5 as IPathLine, dogboneRadius),
-				dogboneLeftC4: makerjs.path.dogbone(connectorSlotLeft.leftC5 as IPathLine, connectorSlotLeft.leftC6 as IPathLine, dogboneRadius),
-			};
-
-			const rightConnectorDogBones: IPathMap = {
-				dogboneRightC1: makerjs.path.dogbone(connectorSlotRight.rightC3 as IPathLine, connectorSlotRight.rightC4 as IPathLine, dogboneRadius),
-				dogboneRightC2: makerjs.path.dogbone(connectorSlotRight.rightC4 as IPathLine, connectorSlotRight.rightC5 as IPathLine, dogboneRadius),
-				dogboneRightC3: makerjs.path.dogbone(connectorSlotRight.rightC5 as IPathLine, connectorSlotRight.rightC6 as IPathLine, dogboneRadius),
-				dogboneRightC4: makerjs.path.dogbone(connectorSlotRight.rightC6 as IPathLine, connectorSlotRight.rightC7 as IPathLine, dogboneRadius),
-			};
-
-			connectorSlotLeft = { ...connectorSlotLeft, ...leftConnectorDogBones };
-			connectorSlotRight = { ...connectorSlotRight, ...rightConnectorDogBones };
+		/** One edge from front to back, at x = `inner` (the side panel's inside face); `out` points outwards (+1 right, -1 left) */
+		function edge(inner: number, out: 1 | -1, connected: boolean): number[][] {
+			const points: number[][] = [];
+			for (let i = 0; i < fields; i++) {
+				const from = i * field;
+				const to = (i + 1) * field;
+				if (i % 2 === 1) {
+					points.push([inner, from], [inner + out * materialThickness, from], [inner + out * materialThickness, to], [inner, to]);
+				} else if (i === 2 && connected) {
+					const neckEnd = inner - out * (length / 2);
+					const headEnd = inner - out * (length / 2 + length);
+					points.push(
+						[inner, from],
+						[inner, d / 2 - neck],
+						[neckEnd, d / 2 - neck],
+						[neckEnd, d / 2 - head],
+						[headEnd, d / 2 - head],
+						[headEnd, d / 2 + head],
+						[neckEnd, d / 2 + head],
+						[neckEnd, d / 2 + neck],
+						[inner, d / 2 + neck],
+						[inner, to],
+					);
+				} else {
+					points.push([inner, from], [inner, to]);
+				}
+			}
+			return points;
 		}
 
-		// Slots
-		const slotBack = slot(backSlotWidth, backSlotHeight, boxWidth / 2 - backSlotWidth / 2, boxDepth - offSetEdgeY - backSlotHeight);
+		const right = edge(w - materialThickness, 1, notches.right[which]);
+		const left = edge(materialThickness, -1, notches.left[which]).reverse();
+		const model = outlineModel([...right, ...left]);
 
-		// if ([Connector.LEFT, Connector.BOTH].includes(connector)) slotLeftLine = slotLeft;
-		// The connector notch sits in the middle of the edge between the two tenons:
-		// split that edge so the notch becomes part of one closed outline. The
-		// edge's own end points are kept (dogbones shorten the lines they join).
-		if ([Connector.LEFT, Connector.BOTH].includes(connector)) {
-			const { left5: edge, ...rest } = leftLine as Record<string, IPathLine>;
-			leftLine = {
-				...rest,
-				left5a: new makerjs.paths.Line(edge.origin, [tenonLength, boxDepth / 2 - neck]),
-				left5b: new makerjs.paths.Line([tenonLength, boxDepth / 2 + neck], edge.end),
-				...connectorSlotLeft,
-			};
-		}
-		if ([Connector.RIGHT, Connector.BOTH].includes(connector)) {
-			const { right5: edge, ...rest } = rightLine as Record<string, IPathLine>;
-			rightLine = {
-				...rest,
-				right5a: new makerjs.paths.Line(edge.origin, [boxWidth - tenonLength, boxDepth / 2 - neck]),
-				right5b: new makerjs.paths.Line([boxWidth - tenonLength, boxDepth / 2 + neck], edge.end),
-				...connectorSlotRight,
-			};
-		}
+		const holes: IModelMap = {};
+		const keyWidth = (which === 'top' ? KEY_NARROW_MM : KEY_WIDE_MM) * mm;
+		keys[which].forEach((x, i) => {
+			holes[`key${i}`] = slot(keyWidth, slotHeight, x - keyWidth / 2, d / 2 - slotHeight / 2);
+		});
+		model.models = holes;
+		return model;
+	}
 
-		let backSlotLine: IModel = {};
-
-		if (box.backSide) {
-			backSlotLine = slotBack;
-		}
-
-		const boxGroundPaths: IModel = {
-			models: {
-				backSlot: backSlotLine,
-			},
-			paths: {
-				front: frontLine,
-				back: backLine,
-			},
-		};
-
-		boxGroundPaths.paths = { ...boxGroundPaths.paths, ...leftLine, ...rightLine };
-		return boxGroundPaths;
+	/** The key: a narrow half below, a wide half above, one material thickness high each */
+	function key(): IModel {
+		const narrow = KEY_NARROW_MM * mm;
+		const wide = KEY_WIDE_MM * mm;
+		const a = (wide - narrow) / 2;
+		return outlineModel([
+			[a, 0],
+			[a + narrow, 0],
+			[a + narrow, t],
+			[wide, t],
+			[wide, 2 * t],
+			[0, 2 * t],
+			[0, t],
+			[a, t],
+		]);
 	}
 
 	/**
-	 * Function to create the Coordinates of the Backside of the Box.
-	 * The back panel stands on the bottom panel and reaches up to the top panel; a tab in
-	 * the middle of its top and bottom edge goes through both panels, and (if the panel is
-	 * high enough) two tabs on each side go into the side panels.
+	 * The back panel: it stands between the bottom and the top panel, a little in front of the back
+	 * edge, and (if it is high enough) two tabs on each side go into the side panels' slots.
 	 *
 	 * @param tenonWidth width of the tabs on the left/right edge (0: no side tabs)
-	 * @param tenonLength length of all tabs (material thickness)
+	 * @param tenonLength length of the tabs (material thickness)
 	 * @param tenonOffset distance of the side tabs from the bottom/top edge
 	 */
 	function backSide(tenonWidth: number, tenonLength: number, tenonOffset: number): IModel {
 		const h = backHeight;
 		const w = boxWidth;
-		const centerWidth = backCenterTenonWidth;
-		const lines: IPathMap = {};
-		const corners: [IPathLine, IPathLine][] = [];
-
-		/** Adds a closed outline through the given points, remembering inside corners for dogbones */
-		const outline: number[][] = [];
-		const point = (x: number, y: number) => outline.push([x, y]);
-
-		// bottom edge with the middle tab, left to right
-		point(tenonLength, tenonLength);
-		point(w / 2 - centerWidth / 2, tenonLength);
-		point(w / 2 - centerWidth / 2, 0);
-		point(w / 2 + centerWidth / 2, 0);
-		point(w / 2 + centerWidth / 2, tenonLength);
-		point(w - tenonLength, tenonLength);
-		// right edge, bottom to top
+		const outline: number[][] = [
+			[tenonLength, 0],
+			[w - tenonLength, 0],
+		];
 		if (tenonWidth > 0) {
-			point(w - tenonLength, tenonOffset);
-			point(w, tenonOffset);
-			point(w, tenonOffset + tenonWidth);
-			point(w - tenonLength, tenonOffset + tenonWidth);
-			point(w - tenonLength, h - tenonOffset - tenonWidth);
-			point(w, h - tenonOffset - tenonWidth);
-			point(w, h - tenonOffset);
-			point(w - tenonLength, h - tenonOffset);
+			for (const y of [tenonOffset, h - tenonOffset - tenonWidth]) {
+				outline.push([w - tenonLength, y], [w, y], [w, y + tenonWidth], [w - tenonLength, y + tenonWidth]);
+			}
 		}
-		point(w - tenonLength, h - tenonLength);
-		// top edge with the middle tab, right to left
-		point(w / 2 + centerWidth / 2, h - tenonLength);
-		point(w / 2 + centerWidth / 2, h);
-		point(w / 2 - centerWidth / 2, h);
-		point(w / 2 - centerWidth / 2, h - tenonLength);
-		point(tenonLength, h - tenonLength);
-		// left edge, top to bottom
+		outline.push([w - tenonLength, h], [tenonLength, h]);
 		if (tenonWidth > 0) {
-			point(tenonLength, h - tenonOffset);
-			point(0, h - tenonOffset);
-			point(0, h - tenonOffset - tenonWidth);
-			point(tenonLength, h - tenonOffset - tenonWidth);
-			point(tenonLength, tenonOffset + tenonWidth);
-			point(0, tenonOffset + tenonWidth);
-			point(0, tenonOffset);
-			point(tenonLength, tenonOffset);
+			for (const y of [h - tenonOffset - tenonWidth, tenonOffset]) {
+				outline.push([tenonLength, y + tenonWidth], [0, y + tenonWidth], [0, y], [tenonLength, y]);
+			}
 		}
-
-		const paths: IPathLine[] = outline.map((p, i) => new makerjs.paths.Line(p, outline[(i + 1) % outline.length]));
-		paths.forEach((path, i) => (lines[`back${i}`] = path));
-
-		// Inside corners (where a tab meets the panel edge) need dogbones on a CNC mill.
-		// The outline runs counter-clockwise, so a clockwise turn is an inside corner.
-		if (usesDogbones(machine)) {
-			paths.forEach((path, i) => {
-				const next = paths[(i + 1) % paths.length];
-				const d1 = [path.end[0] - path.origin[0], path.end[1] - path.origin[1]];
-				const d2 = [next.end[0] - next.origin[0], next.end[1] - next.origin[1]];
-				if (d1[0] * d2[1] - d1[1] * d2[0] < 0) corners.push([path, next]);
-			});
-			corners.forEach(([a, b], i) => {
-				const dogbone = makerjs.path.dogbone(a, b, dogboneRadius);
-				if (dogbone) lines[`dogbone${i}`] = dogbone;
-			});
-		}
-
-		return { paths: lines };
+		return outlineModel(outline);
 	}
 
 	const kerf = effectiveKerf(machine);
 
 	return {
-		leftSide: compensateKerf(boxSide(box.connector, 'LEFT'), kerf),
-		rightSide: compensateKerf(boxSide(box.connector, 'RIGHT'), kerf),
+		leftSide: compensateKerf(boxSide('left'), kerf),
+		rightSide: compensateKerf(boxSide('right'), kerf),
 		connector: compensateKerf(connector(connectorTenonWidth, connectorTenonLength), kerf),
-		groundSide: compensateKerf(boxGround(box, material, slotWidth, plateTenonOffset, connectorTenonWidth, connectorTenonLength), kerf),
+		groundSide: compensateKerf(boxPlate('bottom'), kerf),
+		topSide: compensateKerf(boxPlate('top'), kerf),
 		backSide: compensateKerf(backSide(backTenonWidth, backTenonLength, backTenonOffset), kerf),
+		key: compensateKerf(key(), kerf),
 	};
 }

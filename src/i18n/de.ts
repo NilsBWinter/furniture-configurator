@@ -88,6 +88,11 @@ const de: typeof en = {
 		labelsHelpTitle: 'Wie wird die Beschriftung gemacht?',
 		labelsHelp:
 			'Die Namen (z. B. F3 SEITE) sind rot gezeichnet, die Schnitte schwarz. Stelle deine Maschine so ein, dass sie rote Linien graviert oder anritzt (Laser: wenig Leistung, hohe Geschwindigkeit; CNC: ein V-Fräser, oder lass die roten Linien weg). Aufrechte Schrift zeigt, wo oben ist, bei Boden und Deckel, wo vorne ist.',
+		notches: 'Kerben für Verbinder',
+		spareNotches: 'Auch Kerben für noch nicht genutzte Verbinder schneiden',
+		notchesHelpTitle: 'Was sind Reservekerben?',
+		notchesHelp:
+			'Normalerweise wird eine Kerbe für einen Verbinder nur dort geschnitten, wo ein Verbinder hinkommt: unten, oben oder an beiden Stellen. Mit Reservekerben bekommt jede Seite mit einer Verbindung unten und oben eine Kerbe, und Boden und Deckel bekommen die T-förmige Kerbe. Dann kannst du die Fächer später umstellen, ohne neue Teile zu schneiden. Ungenutzte Kerben bleiben als kleine Lücken offen.',
 	},
 	presets: {
 		'laser-small': 'Kleiner Lasercutter (600 × 400 mm)',
@@ -172,13 +177,15 @@ const de: typeof en = {
 		clickHint: 'Klicke auf ein Fach, um seine Größe, Verbindungen und Rückwand zu ändern.',
 	},
 	issues: {
+		sagging:
+			'Ein Seitenteil von {c} steht auf der Mitte des Deckels von {below}. Dieser Deckel überspannt {span} bei {thickness} dickem Material und kann durchhängen. Verschiebe {c}, sodass seine Seitenteile über Seitenteilen von {below} stehen, mach {below} schmaler oder nimm dickeres Material.',
 		floating: 'Unter {c} ist nichts. Schiebe es nach unten auf den Boden oder auf ein anderes Fach.',
 		unsupportedBoth:
-			'Beide Seitenteile von {c} stehen nicht auf einem Seitenteil darunter, sondern nur auf einem Deckel, deshalb kann {c} wackeln. Richte seine Seiten an den Fächern darunter aus.',
+			'Beide Seiten von {c} ragen über die Fächer darunter hinaus, deshalb kann {c} kippen. Verschiebe es, sodass es ganz auf den Fächern darunter steht.',
 		unsupportedLeft:
-			'Das linke Seitenteil von {c} steht nicht auf einem Seitenteil darunter, sondern nur auf einem Deckel, deshalb kann {c} wackeln. Richte seine Seiten an den Fächern darunter aus.',
+			'Die linke Seite von {c} ragt über die Fächer darunter hinaus, deshalb kann {c} kippen. Verschiebe es, sodass es ganz auf den Fächern darunter steht.',
 		unsupportedRight:
-			'Das rechte Seitenteil von {c} steht nicht auf einem Seitenteil darunter, sondern nur auf einem Deckel, deshalb kann {c} wackeln. Richte seine Seiten an den Fächern darunter aus.',
+			'Die rechte Seite von {c} ragt über die Fächer darunter hinaus, deshalb kann {c} kippen. Verschiebe es, sodass es ganz auf den Fächern darunter steht.',
 		noPartnerRight: '{c} hat rechts eine Verbindung, aber dort ist kein verbundenes Fach.',
 		noPartnerLeft: '{c} hat links eine Verbindung, aber dort ist kein verbundenes Fach.',
 		noSharedPanel: '{a} und {b} lassen sich nicht verbinden: Ihre Böden und Deckel liegen auf verschiedenen Höhen.',
@@ -192,16 +199,20 @@ const de: typeof en = {
 		side: 'Seitenteil',
 		leftSide: 'Linkes Seitenteil',
 		rightSide: 'Rechtes Seitenteil',
-		plate: 'Boden/Deckel',
+		bottom: 'Boden',
+		top: 'Deckel',
 		back: 'Rückwand',
 		connector: 'Verbinder',
+		key: 'Riegel',
 		engraved: {
 			side: 'SEITE',
 			leftSide: 'LINKE SEITE',
 			rightSide: 'RECHTE SEITE',
-			plate: 'BODEN/DECKEL',
+			bottom: 'BODEN',
+			top: 'DECKEL',
 			back: 'RÜCKWAND',
 			connector: 'VERBINDER',
+			key: 'RIEGEL',
 			play: 'SPIEL',
 		},
 	},
@@ -237,6 +248,7 @@ const de: typeof en = {
 			total: 'Teile insgesamt: {n}',
 			compartment: 'Fach {c} ({size})',
 			connectors: 'Verbinder (verbinden nebeneinander stehende Fächer)',
+			keys: 'Riegel (halten gestapelte Fächer an ihrem Platz)',
 		},
 	},
 	guide: {
@@ -253,28 +265,28 @@ const de: typeof en = {
 		step: {
 			cut: 'Schneide alle {n} Teile. Die roten Linien werden graviert (wenig Leistung oder ein V-Fräser an der CNC-Fräse), die schwarzen ganz durchgeschnitten.',
 			clean: 'Nimm die Teile aus der Platte und entferne Brandspuren oder Splitter an den Kanten mit feinem Schleifpapier. Schleife nicht die Zapfen, sonst werden die Verbindungen locker.',
-			sort: 'Sortiere die Teile nach der eingravierten Fachnummer (F1, F2, …) auf Stapel. Die Verbinder sind für alle Fächer gleich.',
+			sort: 'Sortiere die Teile nach der eingravierten Fachnummer (F1, F2, …) auf Stapel. Die Verbinder und Riegel sind für alle Fächer gleich.',
 			testFit:
-				'Stecke einen Zapfen von Boden oder Deckel in einen Schlitz eines Seitenteils. Er sollte sich mit der Hand oder leichten Schlägen hineindrücken lassen und ohne Leim halten. Ist er zu fest oder zu locker, schneide das Probestück aus dem Material-Schritt und stelle das Fugenspiel ein.',
-			backToPlate:
-				'Stecke den unteren Zapfen der RÜCKWAND in den Schlitz von BODEN/DECKEL, nahe der hinteren Kante. Die Gravur auf der Rückwand steht aufrecht.',
-			secondPlate: 'Setze das zweite Teil BODEN/DECKEL auf den oberen Zapfen der Rückwand. Jetzt hast du eine U-Form, die auf der Seite liegt.',
-			sideFlat:
-				'Lege {side} flach auf den Tisch, die Gravur aufrecht, die Schlitze für die Rückwand hinten. Senke die U-Form darauf, sodass alle Zapfen in die Schlitze gehen.',
-			plateIntoSide: 'Lege {side} flach auf den Tisch und stecke beide Teile BODEN/DECKEL in seine Schlitze, die Gravur von vorne lesbar.',
-			secondSide: 'Setze das zweite Seitenteil auf die freien Zapfen oben und drücke es gleichmäßig an.',
+				'Stecke einen Zapfen eines BODENS in eine Kerbe an der Kante eines Seitenteils. Er sollte sich mit der Hand oder leichten Schlägen hineindrücken lassen und ohne Leim halten. Ist er zu fest oder zu locker, schneide das Probestück aus dem Material-Schritt und stelle das Fugenspiel ein.',
+			plateIntoSide:
+				'Lege {side} flach auf den Tisch, die Gravur aufrecht. Stecke den BODEN in die Kerben an seiner unteren Kante und den DECKEL in die Kerben an seiner oberen Kante, ihre Gravur von vorne lesbar.',
+			backIntoSide:
+				'Stecke die seitlichen Zapfen der RÜCKWAND in die Schlitze nahe der hinteren Kante, zwischen die beiden Platten, die Gravur aufrecht.',
+			secondSide: 'Setze das zweite Seitenteil auf die freien Zapfen oben und drücke es gleichmäßig an, bis die Zapfen außen bündig sind.',
 			secondSideRight:
-				'Setze das Seitenteil RECHTE SEITE auf die freien Zapfen oben und drücke es gleichmäßig an. Die Seitenteile mit den zusätzlichen Schlitzen kommen dorthin, wo ein Nachbarfach verbunden wird.',
+				'Setze das Seitenteil RECHTE SEITE auf die freien Zapfen oben und drücke es gleichmäßig an, bis die Zapfen außen bündig sind. Die Seitenteile mit der zusätzlichen Kerbe in der Mitte kommen dorthin, wo ein Nachbarfach verbunden wird.',
 			standUp: 'Stelle das Fach aufrecht, die Öffnung nach vorne.',
+			keys: 'Stecke einen RIEGEL mit der schmalen Hälfte nach unten in den schmalen Schlitz im Deckel von {below}, den dieses Fach bedecken wird (ein Riegel für jedes Fach darunter). Seine Stufe liegt auf dem Deckel auf, die breite Hälfte steht nach oben heraus.',
+			connectorOut:
+				'Bevor du es hinstellst: Schiebe einen VERBINDER von unten in die Kerbe in der Mitte der unteren Kante seines rechten Seitenteils, bis er in der T-förmigen Kerbe des BODENS sitzt. Die Hälfte steht nach rechts heraus, für {b}.',
 			placeOnFloor: 'Stelle es an seinem Platz im Regal auf den Boden.',
-			placeOnTop: 'Setze es auf {below}: Die Kerben unten an seinen Seitenteilen gehen auf die Zapfen oben an den Seitenteilen darunter.',
+			placeOnTop:
+				'Setze es auf {below}, sodass es flach auf deren Deckeln liegt. Wo Riegel sind, führe sie in die breiten Schlitze seines BODENS.',
 			placeFloating: 'Achtung: Unter diesem Fach ist nichts, worauf es stehen kann. Prüfe den Aufbau.',
-			connectBoth:
-				'Verbinde {a} und {b} mit zwei Verbindern, einem knapp über den Böden und einem knapp über den Deckeln: Schiebe den Verbinder durch die Schlitze beider aneinanderliegenden Seitenteile und drücke ihn dann in die T-förmigen Kerben an den Kanten von Boden und Deckel. Mach das, bevor etwas daraufgestellt wird.',
 			connectBottom:
-				'Verbinde {a} und {b} mit einem Verbinder knapp über den Böden: Schiebe den Verbinder durch die Schlitze beider aneinanderliegenden Seitenteile und drücke ihn dann in die T-förmigen Kerben an den Kanten der Böden.',
+				'Prüfe den Verbinder zwischen {a} und {b}: Die Hälfte, die aus {a} herausragt, muss in der Kerbe unten am anliegenden Seitenteil von {b} und in der T-förmigen Kerbe seines BODENS sitzen. Wenn nicht, heb {b} etwas an und setze es noch einmal ab.',
 			connectTop:
-				'Verbinde {a} und {b} mit einem Verbinder knapp über den Deckeln: Schiebe den Verbinder durch die Schlitze beider aneinanderliegenden Seitenteile und drücke ihn dann in die T-förmigen Kerben an den Kanten der Deckel. Mach das, bevor etwas daraufgestellt wird.',
+				'Verbinde {a} und {b} oben: Lass einen VERBINDER in die Kerben in der Mitte der oberen Kanten beider aneinanderliegenden Seitenteile fallen, sodass seine Enden in die T-förmigen Kerben beider DECKEL gehen. Er schließt oben bündig ab. Mach das, bevor etwas daraufgestellt wird.',
 			wallFixing:
 				'Prüfe, ob alle Verbindungen ganz eingedrückt sind. Ein hohes oder schmales Regal kann umkippen: Befestige es mit einem Winkel an der Wand.',
 		},

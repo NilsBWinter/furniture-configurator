@@ -34,7 +34,7 @@ export interface ProjectData {
 	shelf: Shelf;
 	basicBox: { height?: number; width?: number };
 	compartments: ProjectCompartment[];
-	options: { engraveLabels: boolean };
+	options: { engraveLabels: boolean; spareNotches?: boolean };
 }
 
 export interface ProjectState {
@@ -44,7 +44,7 @@ export interface ProjectState {
 	shelf: Shelf;
 	basicBox: Box;
 	userBoxes: readonly Box[];
-	options: { engraveLabels: boolean };
+	options: { engraveLabels: boolean; spareNotches?: boolean };
 }
 
 /** The savable part of the project state: plain values only, no getters or derived data */
@@ -74,7 +74,7 @@ export function serializeProject(state: ProjectState, appVersion?: string): Proj
 			connectorRight: box.connectorRight,
 			backSide: box.backSide,
 		})),
-		options: { engraveLabels: state.options.engraveLabels },
+		options: { engraveLabels: state.options.engraveLabels, spareNotches: state.options.spareNotches === true },
 	};
 }
 
@@ -139,7 +139,7 @@ export function parseProject(text: string): ProjectData {
 			connectorRight: c.connectorRight === true,
 			backSide: c.backSide === true,
 		})),
-		options: { engraveLabels: options.engraveLabels !== false },
+		options: { engraveLabels: options.engraveLabels !== false, spareNotches: options.spareNotches === true },
 	};
 }
 

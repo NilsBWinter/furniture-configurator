@@ -1,7 +1,7 @@
 import makerjs, { type IModel } from 'makerjs';
 import { type Box, type Machine, type Material } from './calculator';
 import { boxCoordinates } from './boxCoordinates';
-import { PartKind, findConnections } from './shelf';
+import { PartKind, connectorNotches, findConnections, keySlots, stackKeys } from './shelf';
 
 export type Point = [number, number];
 export type Vector = [number, number, number];
@@ -14,7 +14,7 @@ export type Vector = [number, number, number];
  */
 export interface Part3D {
 	kind: PartKind;
-	/** The compartment the part belongs to; a connector belongs to the left one */
+	/** The compartment the part belongs to; a connector belongs to the left one, a key to the upper one */
 	boxId: number;
 	outline: Point[];
 	holes: Point[][];
@@ -29,14 +29,12 @@ const X: Vector = [1, 0, 0];
 const Y: Vector = [0, 1, 0];
 const Z: Vector = [0, 0, 1];
 
-/** Distance of the bottom panel from the bottom edge of the side panels, as in boxCoordinates */
-const PLATE_EDGE = 20;
 /** Distance of the back panel from the back edge, as in boxCoordinates */
 const BACK_INSET = 10;
 
-/** The height of the bottom and the top panel above the compartment's bottom edge */
+/** The height of the bottom and the top panel's lower face above the compartment's bottom edge */
 export function plateHeights(box: Pick<Box, 'height'>, thickness: number): { bottom: number; top: number } {
-	return { bottom: PLATE_EDGE, top: box.height - PLATE_EDGE - 2 * thickness };
+	return { bottom: 0, top: box.height - thickness };
 }
 
 const area = (points: Point[]) =>
@@ -65,6 +63,7 @@ export function shelfParts(
 	rows: number,
 	material: Material,
 	machine: Machine,
+	spareNotches = false,
 ): Part3D[] {
 	const t = material.thickness ?? 0;
 	if (t <= 0) return [];
@@ -73,11 +72,14 @@ export function shelfParts(
 	const add = (kind: PartKind, boxId: number, model: IModel, origin: Vector, u: Vector, v: Vector, normal: Vector) =>
 		parts.push({ kind, boxId, ...outlines(model), thickness: t, origin, u, v, normal });
 	const bottomOf = (box: Box) => (rows - box.y - box.h) * basicBox.height;
+	const keys = stackKeys(boxes, material);
 	let connector: IModel | undefined;
+	let key: IModel | undefined;
 
 	for (const box of boxes) {
-		const coordinates = boxCoordinates(box, material, nominal, 'Millimeter');
+		const coordinates = boxCoordinates(box, material, nominal, 'Millimeter', keySlots(box, keys), connectorNotches(box, boxes, spareNotches));
 		connector ??= coordinates.connector;
+		key ??= coordinates.key;
 		const x = box.x * basicBox.width;
 		const y = bottomOf(box);
 		const plates = plateHeights(box, t);
@@ -85,10 +87,10 @@ export function shelfParts(
 		add(PartKind.leftSide, box.id, coordinates.leftSide, [x, y, 0], Z, Y, X);
 		add(PartKind.rightSide, box.id, coordinates.rightSide, [x + box.width - t, y, 0], Z, Y, X);
 		// Top and bottom panels: drawn with the width across and the depth up (front at 0)
-		add(PartKind.plate, box.id, coordinates.groundSide, [x, y + plates.bottom, 0], X, Z, Y);
-		add(PartKind.plate, box.id, coordinates.groundSide, [x, y + plates.top, 0], X, Z, Y);
-		// Back panel: drawn from the bottom panel's lower face up, between the side panels' slots
-		if (box.backSide) add(PartKind.back, box.id, coordinates.backSide, [x, y + plates.bottom, box.depth - BACK_INSET - t], X, Y, Z);
+		add(PartKind.bottom, box.id, coordinates.groundSide, [x, y + plates.bottom, 0], X, Z, Y);
+		add(PartKind.top, box.id, coordinates.topSide, [x, y + plates.top, 0], X, Z, Y);
+		// Back panel: stands on the bottom panel, its tabs in the side panels' slots
+		if (box.backSide) add(PartKind.back, box.id, coordinates.backSide, [x, y + plates.bottom + t, box.depth - BACK_INSET - t], X, Y, Z);
 	}
 
 	// Connectors lie in the plane of the top/bottom panels, across the two touching side panels.
@@ -115,6 +117,27 @@ export function shelfParts(
 					normal: Y,
 				});
 			}
+		}
+	}
+
+	// Keys stand upright in the middle of the depth: the narrow half in the lower compartment's top panel,
+	// the wide half in the upper compartment's bottom panel. Drawn with their width across and their height up.
+	if (key) {
+		const { outline, holes } = outlines(key);
+		const width = Math.max(...outline.map(([a]) => a));
+		for (const { upper, column } of keys) {
+			const middle = column * basicBox.width;
+			parts.push({
+				kind: PartKind.key,
+				boxId: upper.id,
+				outline,
+				holes,
+				thickness: t,
+				origin: [middle - width / 2, bottomOf(upper) - t, upper.depth / 2 - t / 2],
+				u: X,
+				v: Y,
+				normal: Z,
+			});
 		}
 	}
 	return parts;

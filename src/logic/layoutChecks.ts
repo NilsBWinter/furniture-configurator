@@ -13,7 +13,15 @@ import { i18n, t as translate } from '@/i18n';
 export type Severity = 'error' | 'warning' | 'tip';
 
 export type IssueKind =
-	'floating' | 'unsupportedSide' | 'connectorWithoutPartner' | 'connectorNoSharedPanel' | 'notConnected' | 'partTooBig' | 'tooLow' | 'tooNarrow';
+	| 'floating'
+	| 'unsupportedSide'
+	| 'sagging'
+	| 'connectorWithoutPartner'
+	| 'connectorNoSharedPanel'
+	| 'notConnected'
+	| 'partTooBig'
+	| 'tooLow'
+	| 'tooNarrow';
 
 export interface LayoutIssue {
 	kind: IssueKind;
@@ -33,6 +41,12 @@ export interface LayoutContext {
 	/** Unit for lengths in the messages. Default: `unit` */
 	displayUnit?: Unit;
 }
+
+/**
+ * How far a top panel may span, in material thicknesses, before a compartment standing on its
+ * middle makes it sag: 300 mm for 6 mm plywood. A rule of thumb for light loads, not a calculation.
+ */
+export const SPAN_PER_THICKNESS = 50;
 
 const overlapsVertically = (a: Box, b: Box) => a.y < b.y + b.h && b.y < a.y + a.h;
 const sharesPanelHeight = (a: Box, b: Box) => a.y + a.h === b.y + b.h || a.y === b.y;
@@ -69,17 +83,37 @@ export function checkLayout(boxes: readonly Box[], context: LayoutContext): Layo
 	const mm = makerjs.units.conversionScale(unitType.Millimeter, unitType[context.unit]);
 
 	for (const box of boxes) {
-		// Standing: on the floor or on compartments, with its side panels on side panels below
+		// Standing: on the floor or on compartments. Compartments stand panel on panel, so a side
+		// panel only needs a compartment below it, not a side panel; it must not stick out past them.
 		if (box.y + box.h !== floor) {
 			const below = compartmentsBelow(box, boxes);
 			if (below.length === 0) {
 				add('floating', 'error', [box], translate('issues.floating', { c: label(box) }));
 			} else {
-				const edges = new Set(below.flatMap((b) => [b.x, b.x + b.w]));
-				const loose = [box.x, box.x + box.w].filter((x) => !edges.has(x));
+				const leftHeld = below.some((b) => b.x <= box.x && box.x < b.x + b.w);
+				const rightHeld = below.some((b) => b.x < box.x + box.w && box.x + box.w <= b.x + b.w);
+				const loose = [...(leftHeld ? [] : [box.x]), ...(rightHeld ? [] : [box.x + box.w])];
 				if (loose.length > 0) {
 					const key = loose.length === 2 ? 'unsupportedBoth' : loose[0] === box.x ? 'unsupportedLeft' : 'unsupportedRight';
 					add('unsupportedSide', 'warning', [box], translate(`issues.${key}`, { c: label(box) }));
+				}
+				// A side panel standing on the middle of a long top panel (not over a side panel below) bends it
+				for (const lower of below) {
+					const onMiddle = [box.x, box.x + box.w].some((x) => lower.x < x && x < lower.x + lower.w);
+					const span = lower.width - 2 * t;
+					if (t > 0 && onMiddle && span > SPAN_PER_THICKNESS * t) {
+						add(
+							'sagging',
+							'warning',
+							[box, lower],
+							translate('issues.sagging', {
+								c: label(box),
+								below: label(lower),
+								span: formatLength(span / mm, context.displayUnit ?? context.unit),
+								thickness: formatLength(t / mm, context.displayUnit ?? context.unit),
+							}),
+						);
+					}
 				}
 			}
 		}
@@ -104,7 +138,7 @@ export function checkLayout(boxes: readonly Box[], context: LayoutContext): Layo
 		// Size: every part on the machine, room for the joints
 		if (t > 0) {
 			const sizes = partSizes(box, context.material, context.unit);
-			const kinds = [PartKind.side, PartKind.plate, ...(box.backSide ? [PartKind.back] : [])];
+			const kinds = [PartKind.side, PartKind.bottom, ...(box.backSide ? [PartKind.back] : [])];
 			const tooBig = kinds.filter((kind) => {
 				const size = sizes[partComponents[kind]];
 				return !fitsOnBed(size.width, size.height, context.machine);
@@ -116,8 +150,8 @@ export function checkLayout(boxes: readonly Box[], context: LayoutContext): Layo
 				add('partTooBig', 'error', [box], translate('issues.partTooBig', { c: label(box), parts: names }));
 			}
 
-			// Room between the top and bottom panel (see boxCoordinates: 20 mm edge distance each, panels 3 t)
-			if (box.height - 40 * mm - 3 * t < 2 * t) {
+			// Room between the top and bottom panel for the back panel's tabs (see boxCoordinates)
+			if (box.height - 2 * t < 2 * t + 20 * mm) {
 				add(
 					'tooLow',
 					'error',
