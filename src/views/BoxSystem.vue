@@ -95,7 +95,10 @@
 
 			<div class="container--atom">
 				<div class="container--atom__inner">
-					<h3>Compartment {{ activeBox.h }}.{{ activeBox.w }} Height:{{ activeBox.height }} Width:{{ activeBox.width }}</h3>
+					<h3>
+						Compartment {{ compartmentLabel(compartmentNumbers.get(activeBox.id) ?? 0) }}: {{ activeBox.height }} × {{ activeBox.width }}
+						{{ unitType[unit] }}
+					</h3>
 
 					<h4>Configure the height and width of the compartment</h4>
 
@@ -130,30 +133,24 @@
 					<o-field>
 						<o-checkbox v-model="activeBox.backSide" variant="warning"> Backside </o-checkbox>
 					</o-field>
-					<o-button @click="downloadBoxSVG(activeBox, material, machine, unit)">Download SVGs of compartment</o-button>
+					<o-button @click="downloadBoxSVG(activeBox, userBoxes, project.exportSettings)">Download SVGs of compartment</o-button>
 					<o-button @click="deleteBox()">Delete Box</o-button>
 				</div>
 			</div>
 
 			<!-- <o-button @click="createBoxToArray(userBoxes, shelf, possibleUserBoxDimensions)">Add Box</o-button> -->
-			<o-button @click="downloadBoxesSVG(userBoxes, material, machine, unit)">Download SVGs of all compartments</o-button>
+			<o-button @click="downloadBoxesSVG(userBoxes, project.exportSettings)">Download SVGs of all compartments</o-button>
 		</div>
 		<div v-else>Just click on a Compartment to show its details</div>
 	</div>
 </template>
 
 <script lang="ts">
-import { computed, type ComputedRef, onMounted, type PropType, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
 
-import { type Box, type Shelf, type BoxDimensions, type Material, isValidShelf, type Machine, type Unit } from '../logic/calculator';
-import {
-	createTestBox,
-	createBox,
-	createBoxToArray,
-	calculatePossibleBasicBoxDimensions,
-	calculatePossibleUserBoxDimensions,
-	updateBoxDimensions,
-} from '../logic/box';
+import { type Box, type Shelf, type BoxDimensions, isValidShelf } from '../logic/calculator';
+import { createTestBox, createBoxToArray, updateBoxDimensions } from '../logic/box';
 import { calculateGrid, resetGrid } from '../logic/boxGrid';
 import { downloadBoxSVG, downloadBoxesSVG } from '../logic/svg';
 
@@ -161,60 +158,24 @@ import 'gridstack/dist/gridstack.css';
 import { type GridStackOptions } from 'gridstack';
 import { unitType } from 'makerjs';
 import { useActiveBoxStore } from '@/store/activeBox';
+import { useProjectStore } from '@/store/project';
+import { compartmentLabel, numberCompartments } from '@/logic/shelf';
 
-function createTestBoxes(shelf: Shelf, possibleUserBoxDimensions: BoxDimensions): Box[] {
-	return reactive<Array<Box>>([
-		reactive(
-			createTestBox(
-				shelf,
-				possibleUserBoxDimensions,
-				0,
-				possibleUserBoxDimensions.heights.length,
-				possibleUserBoxDimensions.heights[0],
-				possibleUserBoxDimensions.widths[1],
-			),
-		),
-		reactive(
-			createTestBox(
-				shelf,
-				possibleUserBoxDimensions,
-				2,
-				possibleUserBoxDimensions.heights.length,
-				possibleUserBoxDimensions.heights[0],
-				possibleUserBoxDimensions.widths[1],
-			),
-		),
-		reactive(
-			createTestBox(
-				shelf,
-				possibleUserBoxDimensions,
-				1,
-				possibleUserBoxDimensions.heights.length,
-				possibleUserBoxDimensions.heights[1],
-				possibleUserBoxDimensions.widths[1],
-			),
-		),
-		reactive(
-			createTestBox(
-				shelf,
-				possibleUserBoxDimensions,
-				4,
-				possibleUserBoxDimensions.heights.length,
-				possibleUserBoxDimensions.heights[2],
-				possibleUserBoxDimensions.widths[0],
-			),
-		),
-		reactive(
-			createTestBox(
-				shelf,
-				possibleUserBoxDimensions,
-				possibleUserBoxDimensions.widths.length,
-				possibleUserBoxDimensions.heights.length,
-				possibleUserBoxDimensions.heights[0],
-				possibleUserBoxDimensions.widths[3],
-			),
-		),
-	]);
+/**
+ * An example shelf that can be built: two connected compartments with a back panel on the floor,
+ * two compartments stacked on them and a tall one beside them.
+ */
+function createTestBoxes(shelf: Shelf, dimensions: BoxDimensions, rows: number): Box[] {
+	const { heights, widths } = dimensions;
+	const box = (x: number, h: number, w: number, bottom: number, options: Partial<Box> = {}) =>
+		reactive(Object.assign(createTestBox(shelf, dimensions, x, bottom - h, heights[h - 1], widths[w - 1]), options));
+	return [
+		box(0, 2, 2, rows, { connectorRight: true, backSide: true }),
+		box(2, 2, 1, rows, { connectorLeft: true }),
+		box(0, 1, 2, rows - 2),
+		box(2, 1, 1, rows - 2),
+		box(4, 3, 1, rows),
+	];
 }
 
 const testShelf = reactive<Shelf>({
@@ -237,43 +198,25 @@ function gridOptions(shelf: Shelf, basicBox: Box): GridStackOptions {
 export default {
 	name: 'BoxSystem',
 
-	props: {
-		machine: {
-			type: Object as () => Machine,
-			required: true,
-		},
-		material: {
-			type: Object as () => Material,
-			required: true,
-		},
-		unit: {
-			type: String as PropType<Unit>,
-			default: 'Millimeter',
-		},
-	},
-
-	setup(props) {
+	setup() {
 		const store = useActiveBoxStore();
+		const project = useProjectStore();
+		const { machine, unit } = storeToRefs(project);
+		const material = project.material;
 
 		const activeBox = computed(() => store.activeBox);
-		const basicBoxSteps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-		const userBoxSteps = [1, 2, 3, 4, 5];
-
-		const machine = reactive<Machine>(props.machine);
 
 		let mounted = false;
 
-		const shelf = reactive<Shelf>({});
+		const shelf = project.shelf;
 
-		const userBoxes = reactive<Box[]>([]);
+		const userBoxes = project.userBoxes;
 
-		const possibleBasicBoxDimensions = computed((): BoxDimensions => calculatePossibleBasicBoxDimensions(shelf, machine, basicBoxSteps));
+		const { possibleBasicBoxDimensions, possibleUserBoxDimensions } = storeToRefs(project);
 
-		const basicBox = reactive<Box>(createBox(shelf, possibleBasicBoxDimensions.value));
+		const basicBox = project.basicBox;
 
-		const possibleUserBoxDimensions: ComputedRef<BoxDimensions> = computed((): BoxDimensions =>
-			calculatePossibleUserBoxDimensions(shelf, machine.processingArea, basicBox, userBoxSteps),
-		);
+		const compartmentNumbers = computed(() => numberCompartments(userBoxes));
 
 		const invalidBoxes = ref<Box[]>([]);
 
@@ -284,10 +227,12 @@ export default {
 		});
 
 		watch(shelf, () => {
-			if (isValidShelf(shelf, machine)) {
-				basicBox.possibleBoxDimensions = possibleBasicBoxDimensions.value;
-				basicBox.height = basicBox.possibleBoxDimensions.heights[0];
-				basicBox.width = basicBox.possibleBoxDimensions.widths[0];
+			if (isValidShelf(shelf, machine.value)) {
+				// Keep the basic compartment's size if it still fits the shelf (e.g. after opening a project)
+				const possible = possibleBasicBoxDimensions.value;
+				basicBox.possibleBoxDimensions = possible;
+				if (!possible.heights.includes(basicBox.height)) basicBox.height = possible.heights[0];
+				if (!possible.widths.includes(basicBox.width)) basicBox.width = possible.widths[0];
 				basicBox.depth = shelf.depth ? shelf.depth : 0;
 			}
 		});
@@ -321,8 +266,9 @@ export default {
 		}
 
 		function fillTestBoxes(): void {
-			if (possibleUserBoxDimensions.value.heights.length > 0) {
-				const testBoxes = reactive<Box[]>(createTestBoxes(shelf, possibleUserBoxDimensions.value));
+			if (possibleUserBoxDimensions.value.heights.length >= 3 && possibleUserBoxDimensions.value.widths.length >= 2 && shelf.height) {
+				const rows = Math.floor(shelf.height / basicBox.height);
+				const testBoxes = createTestBoxes(shelf, possibleUserBoxDimensions.value, rows);
 				testBoxes.forEach((box) => userBoxes.push(box));
 			}
 		}
@@ -352,6 +298,12 @@ export default {
 			invalidBoxes,
 			unitType,
 			activeBox,
+			project,
+			compartmentNumbers,
+			compartmentLabel,
+			machine,
+			material,
+			unit,
 
 			// Functions
 			createBoxToArray,

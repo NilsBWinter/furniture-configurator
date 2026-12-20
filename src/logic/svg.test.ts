@@ -3,7 +3,10 @@ import { createTestBox } from './box';
 import { Components } from './boxCoordinates';
 import { type BoxDimensions, type Machine, type Material, type Shelf } from './calculator';
 import { unzipSync, strFromU8 } from 'fflate';
-import { boxFileName, boxSVGFiles, boxesZip, getSVG } from './svg';
+import makerjs from 'makerjs';
+import { compartmentFileName, compartmentZip, getSVG, partModel, partSVG, shelfZip } from './svg';
+import { partLabelText } from './labels';
+import { PartKind } from './shelf';
 
 // Same values as the "Fill with Example Data" buttons in the app
 const shelf: Shelf = { height: 2000, width: 3000, depth: 400 };
@@ -51,31 +54,73 @@ describe('SVG geometry', () => {
 });
 
 describe('SVG downloads', () => {
-	it('contains only the parts a box needs', () => {
-		const box = createTestBox(shelf, dimensions, 0, 0, 200, 600);
-		expect(Object.keys(boxSVGFiles(box, material, lasercutter, 'Millimeter'))).toEqual(['left.svg', 'ground.svg']);
-		expect(Object.keys(boxSVGFiles(exampleBox(), material, lasercutter, 'Millimeter')).sort()).toEqual([
-			'back.svg',
-			'connector.svg',
-			'ground.svg',
-			'left.svg',
-			'right.svg',
+	const settings = { material, machine: lasercutter, unit: 'Millimeter' as const };
+	const at = (x: number, y: number, height: number, width: number) => {
+		const b = createTestBox(shelf, dimensions, x, y, height, width);
+		return b;
+	};
+
+	it('names the files with the quantity to cut', () => {
+		const single = at(0, 0, 200, 600);
+		const files = unzipSync(compartmentZip(single, [single], settings));
+		expect(Object.keys(files).sort()).toEqual(['cut-list.txt', 'side panel (cut 2x).svg', 'top-bottom panel (cut 2x).svg']);
+		expect(strFromU8(files['cut-list.txt'])).toContain('2x   Side panel');
+	});
+
+	it('zips one folder per compartment plus connectors and the cut list', () => {
+		// two compartments side by side, connected, same height: two connectors
+		const left = at(0, 0, 200, 600);
+		const right = at(2, 0, 200, 600);
+		left.connectorRight = true;
+		right.connectorLeft = true;
+		const files = unzipSync(shelfZip([left, right], settings));
+		const names = Object.keys(files).filter((name) => !name.endsWith('/'));
+		expect(names.sort()).toEqual([
+			'C1 200x600/left side panel (cut 1x).svg',
+			'C1 200x600/right side panel (cut 1x).svg',
+			'C1 200x600/top-bottom panel (cut 2x).svg',
+			'C2 200x600/left side panel (cut 1x).svg',
+			'C2 200x600/right side panel (cut 1x).svg',
+			'C2 200x600/top-bottom panel (cut 2x).svg',
+			'connector (cut 2x).svg',
+			'cut-list.txt',
 		]);
+		expect(strFromU8(files['connector (cut 2x).svg'])).toBe(getSVG(left, material, lasercutter, Components.connector));
 	});
 
-	it('names boxes safely for the file system', () => {
-		expect(boxFileName(exampleBox())).toBe('Compartment 1.2 200x600');
-		expect(boxFileName({ ...exampleBox(), content: 'Books/Records: "A"' })).toBe('Books_Records_ _A_ 200x600');
-		expect(boxFileName({ ...exampleBox(), content: '  ' })).toBe('compartment 200x600');
+	it('names compartments by their number and size', () => {
+		expect(compartmentFileName(3, exampleBox())).toBe('C3 200x600');
+	});
+});
+
+describe('engraved labels', () => {
+	const settings = { material, machine: lasercutter, unit: 'Millimeter' as const, engraveLabels: true };
+
+	it('adds the part name as red lines inside the part', () => {
+		const svg = partSVG(exampleBox(), PartKind.side, 3, settings);
+		expect(svg).toContain('#ff0000');
+		const model = partModel(exampleBox(), PartKind.side, 3, settings);
+		const label = makerjs.measure.modelExtents(model.models!.label)!;
+		const part = makerjs.measure.modelExtents(model.models!.part)!;
+		expect(label.low[0]).toBeGreaterThan(part.low[0]);
+		expect(label.high[0]).toBeLessThan(part.high[0]);
+		expect(label.low[1]).toBeGreaterThan(part.low[1]);
+		expect(label.high[1]).toBeLessThan(part.high[1]);
 	});
 
-	it('zips equal boxes into separate folders', () => {
-		const boxes = [exampleBox(), exampleBox()].map((box) => ({ ...box, content: 'Box' }));
-		const files = unzipSync(boxesZip(boxes, material, lasercutter, 'Millimeter'));
-		const names = Object.keys(files).filter((name) => name.endsWith('.svg'));
-		expect(names).toHaveLength(10);
-		expect(names).toContain('1 Box 200x600/left.svg');
-		expect(names).toContain('2 Box 200x600/left.svg');
-		expect(strFromU8(files['1 Box 200x600/connector.svg'])).toBe(getSVG(boxes[0], material, lasercutter, Components.connector));
+	it('leaves the label out when switched off', () => {
+		expect(partSVG(exampleBox(), PartKind.side, 3, { ...settings, engraveLabels: false })).not.toContain('#ff0000');
+	});
+
+	it('names the parts with their compartment', () => {
+		expect(partLabelText(PartKind.plate, 3)).toBe('C3 TOP/BOTTOM');
+		expect(partLabelText(PartKind.connector, 3)).toBe('CONNECTOR');
+	});
+
+	it('runs the label upwards on narrow parts', () => {
+		const narrow = createTestBox({ height: 1000, width: 1000, depth: 150 }, { heights: [200], widths: [300], depth: 150 }, 0, 0, 200, 300);
+		const model = partModel(narrow, PartKind.connector, undefined, settings);
+		const label = makerjs.measure.modelExtents(model.models!.label)!;
+		expect(label.high[1] - label.low[1]).toBeGreaterThan(label.high[0] - label.low[0]);
 	});
 });

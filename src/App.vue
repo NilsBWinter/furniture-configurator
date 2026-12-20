@@ -107,6 +107,61 @@ option {
 	opacity: 0.8;
 }
 
+.hint {
+	max-width: 540px;
+	margin: 0 auto 16px;
+	font-size: 0.9em;
+	text-align: left;
+}
+
+.engrave-color {
+	color: #ff0000;
+	font-weight: bold;
+}
+
+.print-only {
+	display: none;
+}
+
+@media print {
+	body.printing * {
+		visibility: hidden;
+	}
+
+	body.printing .print-target,
+	body.printing .print-target * {
+		visibility: visible;
+	}
+
+	body.printing .print-target {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		color: black;
+	}
+
+	body.printing .hint {
+		max-width: 540px;
+		margin: 0 auto 16px;
+		font-size: 0.9em;
+		text-align: left;
+	}
+
+	.engrave-color {
+		color: #ff0000;
+		font-weight: bold;
+	}
+
+	.print-only {
+		display: block;
+	}
+
+	html {
+		background: white !important;
+	}
+}
+
 html {
 	background-color: grey;
 

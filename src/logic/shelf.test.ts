@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { createTestBox } from './box';
+import { type BoxDimensions, type Material, type Shelf } from './calculator';
+import { PartKind, compartmentParts, cutList, cutListText, findConnections, numberCompartments } from './shelf';
+
+const shelf: Shelf = { height: 2000, width: 3000, depth: 400 };
+const material: Material = { thickness: 20 };
+const dimensions: BoxDimensions = { heights: [200, 400, 600], widths: [300, 600, 900], depth: 400 };
+
+/** Compartment at grid position x/y (rows count from the top) with a size in grid cells */
+function at(x: number, y: number, h = 1, w = 1, options: { left?: boolean; right?: boolean; back?: boolean } = {}) {
+	const box = createTestBox(shelf, dimensions, x, y, dimensions.heights[h - 1], dimensions.widths[w - 1]);
+	box.connectorLeft = options.left ?? false;
+	box.connectorRight = options.right ?? false;
+	box.backSide = options.back ?? false;
+	return box;
+}
+
+describe('numberCompartments', () => {
+	it('numbers the bottom row first, left to right', () => {
+		const top = at(0, 0);
+		const bottomRight = at(1, 1);
+		const bottomLeft = at(0, 1);
+		const numbers = numberCompartments([top, bottomRight, bottomLeft]);
+		expect(numbers.get(bottomLeft.id)).toBe(1);
+		expect(numbers.get(bottomRight.id)).toBe(2);
+		expect(numbers.get(top.id)).toBe(3);
+	});
+
+	it('orders by the bottom edge, so a tall compartment comes with its row', () => {
+		const tall = at(0, 0, 2); // rows 0-1
+		const small = at(1, 1); // row 1
+		const above = at(1, 0); // row 0
+		const numbers = numberCompartments([above, small, tall]);
+		expect([numbers.get(tall.id), numbers.get(small.id), numbers.get(above.id)]).toEqual([1, 2, 3]);
+	});
+});
+
+describe('findConnections', () => {
+	it('connects neighbours that both have a connector on the touching side', () => {
+		const a = at(0, 0, 1, 1, { right: true });
+		const b = at(1, 0, 1, 1, { left: true });
+		expect(findConnections([a, b])).toEqual([{ left: a, right: b, bottom: true, top: true }]);
+	});
+
+	it('ignores one-sided connectors and compartments that do not touch', () => {
+		const a = at(0, 0, 1, 1, { right: true });
+		const b = at(1, 0, 1, 1);
+		const c = at(3, 0, 1, 1, { left: true });
+		expect(findConnections([a, b, c])).toEqual([]);
+	});
+
+	it('joins a tall compartment with stacked ones at the shared top and bottom', () => {
+		const tall = at(0, 0, 2, 1, { right: true });
+		const lower = at(1, 1, 1, 1, { left: true });
+		const upper = at(1, 0, 1, 1, { left: true });
+		expect(findConnections([tall, lower, upper])).toEqual([
+			{ left: tall, right: lower, bottom: true, top: false },
+			{ left: tall, right: upper, bottom: false, top: true },
+		]);
+	});
+});
+
+describe('compartmentParts', () => {
+	it('needs one side panel twice and two top/bottom panels', () => {
+		const parts = compartmentParts(at(0, 0, 1, 2), material, 'Millimeter');
+		expect(parts).toEqual([
+			{ kind: PartKind.side, quantity: 2, width: 400, height: 200 },
+			{ kind: PartKind.plate, quantity: 2, width: 600, height: 400 },
+		]);
+	});
+
+	it('uses different left and right side panels with a connector on one side only', () => {
+		const kinds = compartmentParts(at(0, 0, 1, 1, { left: true, back: true }), material, 'Millimeter').map((p) => [p.kind, p.quantity]);
+		expect(kinds).toEqual([
+			[PartKind.leftSide, 1],
+			[PartKind.rightSide, 1],
+			[PartKind.plate, 2],
+			[PartKind.back, 1],
+		]);
+	});
+});
+
+describe('cutList', () => {
+	it('counts the connectors once per connection and panel height', () => {
+		const a = at(0, 0, 1, 1, { right: true });
+		const b = at(1, 0, 1, 1, { left: true, right: true });
+		const c = at(2, 0, 1, 1, { left: true });
+		const list = cutList([c, b, a], material, 'Millimeter');
+		expect(list.compartments.map((x) => [x.number, x.connectors])).toEqual([
+			[1, 2],
+			[2, 2],
+			[3, 0],
+		]);
+		expect(list.connectors).toMatchObject({ quantity: 4, width: 80, height: 160 });
+		// sides: 1+1, 2, 1+1; plates 2 each; connectors 4
+		expect(list.totalParts).toBe(6 + 6 + 4);
+	});
+
+	it('renders as text for the download', () => {
+		const text = cutListText(cutList([at(0, 0)], material, 'Millimeter'), 'mm', 20);
+		expect(text).toContain('Compartment C1 (200 x 300 mm)');
+		expect(text).toContain('2x   Top/bottom panel    300 x 400 mm');
+	});
+});
