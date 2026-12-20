@@ -4,6 +4,7 @@ import { compensateKerf } from './kerf';
 import { ENGRAVE_LAYER } from './labels';
 import { textModel, textWidth } from './strokeFont';
 import { toUnit, unitSymbols } from './units';
+import { t } from '@/i18n';
 
 /** Joint play values on the test piece, in millimeters */
 export const TEST_PLAYS_MM = [-0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4];
@@ -61,7 +62,7 @@ export function testPieceModel(material: Material, machine: Machine, unit: Unit,
 		labels.models![`label${index}`] = label;
 	});
 
-	const title = `PLAY ${unitSymbols[labelUnit].toUpperCase()}`;
+	const title = `${t('parts.engraved.play')} ${unitSymbols[labelUnit].toUpperCase()}`;
 	const titleModel = textModel(title, textHeight);
 	makerjs.model.move(titleModel, [margin, slotsY + thickness + 3 * mm]);
 	labels.models!.title = titleModel;

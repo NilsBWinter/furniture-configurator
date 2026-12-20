@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.3.3
+
+### Added
+- German translation (vue-i18n). Switch the language in the project bar; the
+  choice is kept in the browser, the browser's language is used at first.
+- Everything is translated: the page, help tips, layout checks, build guide,
+  cut list, file names and the engraved part labels (e.g. `F3 SEITE`,
+  compartments are `F` for Fach in German).
+
+### Fixed
+- The "Connect all neighbours" button was shown without button style.
+
 ## 2.3.2
 
 ### Added

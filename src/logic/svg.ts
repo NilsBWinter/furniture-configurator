@@ -1,4 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
+import { t } from '@/i18n';
 import { formatLength } from './units';
 import makerjs, { type IModel } from 'makerjs';
 import { unitType } from 'makerjs';
@@ -115,7 +116,7 @@ export function shelfZip(boxes: Box[], settings: ExportSettings): Uint8Array {
 		);
 	}
 	Object.assign(tree, encode(connectorFile(list, settings, list.connectors?.quantity ?? 0)));
-	tree['cut-list.txt'] = strToU8(cutListText(list, settings.svgUnit ?? settings.unit, settings.material.thickness));
+	tree[`${t('files.cutList')}.txt`] = strToU8(cutListText(list, settings.svgUnit ?? settings.unit, settings.material.thickness));
 	return zipSync(tree);
 }
 
@@ -135,7 +136,7 @@ export function compartmentZip(box: Box, boxes: Box[], settings: ExportSettings)
 	};
 	return zipSync({
 		...encode(files),
-		'cut-list.txt': strToU8(cutListText(single, settings.svgUnit ?? settings.unit, settings.material.thickness)),
+		[`${t('files.cutList')}.txt`]: strToU8(cutListText(single, settings.svgUnit ?? settings.unit, settings.material.thickness)),
 	});
 }
 
@@ -168,5 +169,5 @@ export function downloadBoxSVG(box: Box, boxes: Box[], settings: ExportSettings)
  */
 export function downloadBoxesSVG(boxes: Box[], settings: ExportSettings): void {
 	if (boxes.length === 0) return;
-	saveFile(shelfZip(boxes, settings) as Uint8Array<ArrayBuffer>, 'application/zip', 'shelf.zip');
+	saveFile(shelfZip(boxes, settings) as Uint8Array<ArrayBuffer>, 'application/zip', `${t('files.shelf')}.zip`);
 }

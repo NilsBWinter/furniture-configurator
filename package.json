@@ -1,6 +1,6 @@
 {
   "name": "shelf-configurator",
-  "version": "2.3.2",
+  "version": "2.3.3",
   "private": true,
   "type": "module",
   "engines": {
@@ -29,6 +29,7 @@
     "pinia": "^4.1.1",
     "three": "^0.187.0",
     "vue": "^3.5.48",
+    "vue-i18n": "^11.5.2",
     "vue-router": "^4.6.5"
   },
   "devDependencies": {

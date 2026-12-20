@@ -1,6 +1,7 @@
 import { unitType } from 'makerjs';
 import { type Box, type Machine, type Material, type Shelf, type Unit } from './calculator';
 import { fromUnit } from './units';
+import { t } from '@/i18n';
 
 /** Marks a file as a project of this app */
 export const PROJECT_APP = 'furniture-configurator';
@@ -91,11 +92,11 @@ export function parseProject(text: string): ProjectData {
 	try {
 		raw = JSON.parse(text);
 	} catch {
-		throw new Error('This file is not a shelf project (it is not valid JSON).');
+		throw new Error(t('project.errors.notJson'));
 	}
-	if (!isObject(raw) || raw.app !== PROJECT_APP) throw new Error('This file is not a shelf project of this app.');
+	if (!isObject(raw) || raw.app !== PROJECT_APP) throw new Error(t('project.errors.notProject'));
 	if (typeof raw.format !== 'number' || raw.format > PROJECT_FORMAT) {
-		throw new Error('This project was saved with a newer version of the app. Please update the app to open it.');
+		throw new Error(t('project.errors.tooNew'));
 	}
 
 	const machine = isObject(raw.machine) ? raw.machine : {};

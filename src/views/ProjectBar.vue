@@ -1,14 +1,20 @@
 <template>
 	<div class="container--molecule project-bar">
-		<o-button @click="newProject">New project</o-button>
-		<o-button @click="saveProject">Save project file</o-button>
-		<o-button @click="fileInput?.click()">Open project file</o-button>
-		<o-button @click="loadExample">Load example</o-button>
+		<o-button @click="newProject">{{ t('project.new') }}</o-button>
+		<o-button @click="saveProject">{{ t('project.save') }}</o-button>
+		<o-button @click="fileInput?.click()">{{ t('project.open') }}</o-button>
+		<o-button @click="loadExample">{{ t('project.example') }}</o-button>
+		<label class="project-bar__language">
+			{{ t('app.language') }}:
+			<select :value="locale" @change="setLocale(($event.target as HTMLSelectElement).value as Locale)">
+				<option v-for="(name, code) in locales" :key="code" :value="code">{{ name }}</option>
+			</select>
+		</label>
 		<input ref="fileInput" type="file" accept=".json,application/json" hidden @change="openProject" />
-		<p class="hint">
-			Your project is saved in this browser automatically. Save a project file to keep it safe, to continue on another computer or to share it.
+		<p class="hint">{{ t('project.autosave') }}</p>
+		<p v-if="message" :class="['project-bar__message', { 'project-bar__message--error': isError }]">
+			{{ message.key ? t(message.key, message.params ?? {}) : message.text }}
 		</p>
-		<p v-if="message" :class="['project-bar__message', { 'project-bar__message--error': isError }]">{{ message }}</p>
 	</div>
 </template>
 
@@ -18,37 +24,46 @@ import { useProjectStore } from '@/store/project';
 import { parseProject, projectFileName } from '@/logic/projectFile';
 import { saveFile } from '@/logic/svg';
 import { exampleProject } from '@/logic/example';
+import { useI18n } from 'vue-i18n';
+import { type Locale, locales, setLocale } from '@/i18n';
+
+const { t, locale } = useI18n();
 
 const project = useProjectStore();
 const fileInput = ref<HTMLInputElement>();
-const message = ref('');
+/** Message shown below the buttons: a text key (translated when shown) or a text */
+const message = ref<{ key?: string; params?: Record<string, unknown>; text?: string }>();
 const isError = ref(false);
 
-function show(text: string, error = false): void {
-	message.value = text;
-	isError.value = error;
+function show(key: string, params: Record<string, unknown> = {}): void {
+	message.value = { key, params };
+	isError.value = false;
 }
 
-const confirmReplace = (question: string) =>
-	project.userBoxes.length === 0 || window.confirm(`${question} Save a project file first if you want to keep the current one.`);
+function showError(text: string): void {
+	message.value = { text };
+	isError.value = true;
+}
+
+const confirmReplace = (question: string) => project.userBoxes.length === 0 || window.confirm(`${question} ${t('project.keepHint')}`);
 
 function newProject(): void {
-	if (!confirmReplace('Start a new project?')) return;
+	if (!confirmReplace(t('project.confirmNew'))) return;
 	project.reset();
 	project.step = 'machine';
-	show('Started a new project.');
+	show('project.started');
 }
 
 function loadExample(): void {
-	if (!confirmReplace('Replace your project with the example?')) return;
+	if (!confirmReplace(t('project.confirmExample'))) return;
 	project.load(exampleProject());
 	project.step = 'layout';
-	show('Loaded an example shelf for a medium laser cutter and 6 mm plywood. Change it as you like.');
+	show('project.exampleLoaded');
 }
 
 function saveProject(): void {
 	saveFile(JSON.stringify(project.toData(), null, '\t'), 'application/json', projectFileName(project.shelf));
-	show('Project file saved to your downloads.');
+	show('project.saved');
 }
 
 async function openProject(event: Event): Promise<void> {
@@ -58,9 +73,9 @@ async function openProject(event: Event): Promise<void> {
 	if (!file) return;
 	try {
 		project.load(parseProject(await file.text()));
-		show(`Opened ${file.name}.`);
+		show('project.opened', { name: file.name });
 	} catch (error) {
-		show(error instanceof Error ? error.message : String(error), true);
+		showError(error instanceof Error ? error.message : String(error));
 	}
 }
 </script>
@@ -74,6 +89,16 @@ async function openProject(event: Event): Promise<void> {
 		margin-bottom: 0;
 		max-width: none;
 		text-align: center;
+	}
+
+	&__language {
+		margin-left: 16px;
+		white-space: nowrap;
+
+		select {
+			margin-left: 4px;
+			font: inherit;
+		}
 	}
 
 	&__message {

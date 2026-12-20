@@ -1,41 +1,34 @@
 <template>
 	<div class="container--molecule">
-		<h1>Material</h1>
-		<p class="hint">What do you cut the shelf from? The material's thickness decides how wide the slots are.</p>
+		<h1>{{ $t('steps.material') }}</h1>
+		<p class="hint">{{ $t('material.intro') }}</p>
 
 		<div class="container--atom">
 			<div class="container--atom__inner">
-				<o-field label="Your material:">
+				<o-field :label="$t('material.yours')">
 					<o-select v-model="presetId" @update:model-value="choosePreset">
-						<option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.name }}</option>
-						<option value="custom">Other material</option>
+						<option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ $t(`presets.${preset.id}`) }}</option>
+						<option value="custom">{{ $t('material.other') }}</option>
 					</o-select>
 				</o-field>
 
-				<o-field label="Measured thickness:">
+				<o-field :label="$t('material.thickness')">
 					<LengthInput v-model="material.thickness" :unit="unit" :min="0" />
 				</o-field>
-				<p class="hint">
-					Sheets are rarely as thick as sold: 6 mm plywood is often between 5.6 and 6.2 mm. Measure your sheet with a caliper in a few
-					places and enter the average.
-				</p>
+				<p class="hint">{{ $t('material.caliper') }}</p>
 			</div>
 		</div>
 
 		<div class="container--atom">
 			<div class="container--atom__inner">
-				<h2>Test the fit before cutting the shelf</h2>
-				<p class="hint">
-					Every material and machine is a bit different. Cut this small test piece first: a strip with slots and a loose tab. Push the tab
-					into the slots. It should go in by hand or with light taps and hold firmly. Enter the number under the slot that fits best as the
-					joint play. If no slot fits, change the kerf in the machine step and cut the test piece again.
-				</p>
-				<o-button :disabled="!material.thickness" @click="downloadTestPiece">Download test piece (SVG)</o-button>
+				<h2>{{ $t('material.testTitle') }}</h2>
+				<p class="hint">{{ $t('material.testText') }}</p>
+				<o-button :disabled="!material.thickness" @click="downloadTestPiece">{{ $t('material.testDownload') }}</o-button>
 
-				<o-field label="Joint play:">
+				<o-field :label="$t('material.jointPlay')">
 					<LengthInput v-model="machine.jointPlay" :unit="unit" placeholder="0" />
 				</o-field>
-				<p class="hint">More makes the joints looser, less (or negative) makes them tighter. It only changes the slots, not the parts.</p>
+				<p class="hint">{{ $t('material.jointPlayHint') }}</p>
 			</div>
 		</div>
 	</div>
@@ -48,9 +41,11 @@ import { machineTypeOf, matchingMaterialPreset, materialPresetsFor } from '@/log
 import { testPieceModel } from '@/logic/testPiece';
 import { modelToSVG, saveFile } from '@/logic/svg';
 import { useProjectStore } from '@/store/project';
+import { useI18n } from 'vue-i18n';
 import LengthInput from '@/components/LengthInput.vue';
 
 const project = useProjectStore();
+const { t } = useI18n();
 const { machine, unit } = storeToRefs(project);
 const material = project.material;
 
@@ -64,6 +59,6 @@ function choosePreset(id: string): void {
 
 function downloadTestPiece(): void {
 	const svg = modelToSVG(testPieceModel(material, machine.value, 'Millimeter', unit.value), 'Millimeter', {}, unit.value);
-	saveFile(svg, 'image/svg+xml', 'test piece.svg');
+	saveFile(svg, 'image/svg+xml', `${t('material.testFile')}.svg`);
 }
 </script>

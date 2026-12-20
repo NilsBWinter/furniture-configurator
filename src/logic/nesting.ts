@@ -2,7 +2,8 @@ import { strToU8, zipSync } from 'fflate';
 import makerjs, { type IModel, unitType } from 'makerjs';
 import { type Box, type Unit } from './calculator';
 import { formatLength } from './units';
-import { PartKind, cutList, cutListText, partNames, compartmentLabel } from './shelf';
+import { t } from '@/i18n';
+import { PartKind, cutList, cutListText, partName, compartmentLabel } from './shelf';
 import { type ExportSettings, modelToSVG, partModel, saveFile } from './svg';
 
 /** A rectangle to pack: its size, and what it stands for */
@@ -173,12 +174,12 @@ export function nestShelf(boxes: readonly Box[], settings: ExportSettings): Nest
 	for (const compartment of list.compartments) {
 		for (const part of compartment.parts) {
 			for (let i = 0; i < part.quantity; i++)
-				addItem(compartment.box, part.kind, compartment.number, `${compartmentLabel(compartment.number)} ${partNames[part.kind]}`);
+				addItem(compartment.box, part.kind, compartment.number, `${compartmentLabel(compartment.number)} ${partName(part.kind)}`);
 		}
 	}
 	const first = list.compartments[0];
 	for (let i = 0; first && i < (list.connectors?.quantity ?? 0); i++)
-		addItem(first.box, PartKind.connector, undefined, partNames[PartKind.connector]);
+		addItem(first.box, PartKind.connector, undefined, partName(PartKind.connector));
 
 	const result = pack(items, sheetWidth - 2 * margin, sheetHeight - 2 * margin, margin);
 	const sheets = result.sheets.map((placements) => {
@@ -194,7 +195,8 @@ export function nestShelf(boxes: readonly Box[], settings: ExportSettings): Nest
 
 /** File name of a sheet, e.g. `sheet 2 of 3 (1000x600).svg` */
 export function sheetFileName(index: number, count: number, width: number, height: number, unit: Unit = 'Millimeter'): string {
-	return `sheet ${index + 1} of ${count} (${formatLength(width, unit, false)}x${formatLength(height, unit, false)}).svg`;
+	const size = `${formatLength(width, unit, false)}x${formatLength(height, unit, false)}`;
+	return `${t('files.sheet', { i: index + 1, n: count, size })}.svg`;
 }
 
 /** ZIP with one SVG per sheet and the cut list */
@@ -205,11 +207,11 @@ export function sheetsZip(boxes: readonly Box[], settings: ExportSettings): Uint
 		files[sheetFileName(i, nested.sheets.length, nested.sheetWidth, nested.sheetHeight, settings.svgUnit ?? settings.unit)] = strToU8(svg);
 	});
 	const list = cutList(boxes, settings.material, settings.unit);
-	files['cut-list.txt'] = strToU8(cutListText(list, settings.svgUnit ?? settings.unit, settings.material.thickness));
+	files[`${t('files.cutList')}.txt`] = strToU8(cutListText(list, settings.svgUnit ?? settings.unit, settings.material.thickness));
 	return zipSync(files);
 }
 
 /** Downloads the parts packed onto sheets as a ZIP file */
 export function downloadSheets(boxes: readonly Box[], settings: ExportSettings): void {
-	saveFile(sheetsZip(boxes, settings) as Uint8Array<ArrayBuffer>, 'application/zip', 'shelf sheets.zip');
+	saveFile(sheetsZip(boxes, settings) as Uint8Array<ArrayBuffer>, 'application/zip', `${t('files.sheets')}.zip`);
 }
