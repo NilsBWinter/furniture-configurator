@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.2.0
+
+### Added
+- Guided steps: Machine → Material → Shelf → Layout → Cut → Build. Each step
+  says what is still missing before you can go on; finished steps get a tick.
+- Machine presets (small, medium and large laser cutter, CNC router) with bed
+  size, kerf and tool radius; "Other machine" for your own values.
+- Material presets per machine type (plywood, MDF, acrylic) and a reminder to
+  measure the real thickness with a caliper.
+- Help tips in plain words: bed size, kerf, dogbones, part labels, shelf size,
+  basic compartment, connections and back panels.
+- "Load example" loads a complete shelf for a medium laser cutter and 6 mm
+  plywood.
+
+### Changed
+- The basic settings are split into the Machine and Material steps, the shelf
+  system into the Shelf and Layout steps.
+- The two "Fill with Example Data" / "Add Example compartments" buttons are
+  replaced by "Load example".
+
 ## 2.1.4
 
 ### Added

@@ -3,6 +3,7 @@
 		<o-button @click="newProject">New project</o-button>
 		<o-button @click="saveProject">Save project file</o-button>
 		<o-button @click="fileInput?.click()">Open project file</o-button>
+		<o-button @click="loadExample">Load example</o-button>
 		<input ref="fileInput" type="file" accept=".json,application/json" hidden @change="openProject" />
 		<p class="hint">
 			Your project is saved in this browser automatically. Save a project file to keep it safe, to continue on another computer or to share it.
@@ -16,6 +17,7 @@ import { ref } from 'vue';
 import { useProjectStore } from '@/store/project';
 import { parseProject, projectFileName } from '@/logic/projectFile';
 import { saveFile } from '@/logic/svg';
+import { exampleProject } from '@/logic/example';
 
 const project = useProjectStore();
 const fileInput = ref<HTMLInputElement>();
@@ -27,11 +29,21 @@ function show(text: string, error = false): void {
 	isError.value = error;
 }
 
+const confirmReplace = (question: string) =>
+	project.userBoxes.length === 0 || window.confirm(`${question} Save a project file first if you want to keep the current one.`);
+
 function newProject(): void {
-	if (project.userBoxes.length > 0 && !window.confirm('Start a new project? Save a project file first if you want to keep the current one.'))
-		return;
+	if (!confirmReplace('Start a new project?')) return;
 	project.reset();
+	project.step = 'machine';
 	show('Started a new project.');
+}
+
+function loadExample(): void {
+	if (!confirmReplace('Replace your project with the example?')) return;
+	project.load(exampleProject());
+	project.step = 'layout';
+	show('Loaded an example shelf for a medium laser cutter and 6 mm plywood. Change it as you like.');
 }
 
 function saveProject(): void {

@@ -1,108 +1,29 @@
 <template>
 	<div class="container--molecule">
-		<h1>Shelf System</h1>
+		<h1>Layout</h1>
+		<p class="hint">
+			Each grid cell is one basic compartment. Add compartments, drag them into place and drag their lower right corner to make them bigger. A
+			shelf stands on the floor: start at the bottom row and put compartments on top of each other.
+		</p>
 
-		<!-- Button to fill in Testdata -->
-		<o-button @click="fillTestData">Fill with Example Data</o-button>
-
-		<div class="container--atom">
-			<div class="container--atom__inner">
-				<h2>Enter the dimensions of your shelf</h2>
-
-				<o-field :label="`Shelf Height:`">
-					<o-input type="number" step="any" v-model.number="shelf.height" min="0" oninput="validity.valid || (value = '')" />
-					<div class="afterSelectText">
-						{{ unitType[unit] }}
-					</div>
-				</o-field>
-
-				<o-field :label="`Shelf Width:`">
-					<o-input type="number" step="any" v-model.number="shelf.width" min="0" oninput="validity.valid || (value = '')" />
-					<div class="afterSelectText">
-						{{ unitType[unit] }}
-					</div>
-				</o-field>
-
-				<o-field :label="`Shelf Depth:`">
-					<o-input
-						type="number"
-						step="any"
-						v-model.number="shelf.depth"
-						useHtml5Validation
-						:max="machine.processingArea.longSide"
-						min="0"
-						oninput="validity.valid || (value = '')"
-					/>
-					<div class="afterSelectText">
-						{{ unitType[unit] }}
-					</div>
-				</o-field>
-			</div>
+		<o-button @click="createBoxToArray(userBoxes, shelf, possibleUserBoxDimensions)">Add compartment</o-button>
+		<o-button :disabled="userBoxes.length === 0" @click="deleteAllBoxes()">Delete all compartments</o-button>
+		<div v-if="invalidBoxes.length > 0" class="layout__warning">
+			{{ invalidBoxes.length }} compartment(s) (hatched) have a size that no longer fits. Change their size or delete them.
 		</div>
-
-		<div class="container--atom">
-			<div class="container--atom__inner">
-				<h2>
-					Define the dimensions of your basic compartment<br />
-					(this will define your smallest item size in the shelf Grid)
-				</h2>
-				<p>
-					You can define bigger boxes based on your basic compartment (the dimensions of your basic box have to divide the shelf evenly and
-					fit the maximum processing area of your machine)
-				</p>
-
-				<o-field class="basicBoxSelect" label="Basic compartment Height:">
-					<o-select v-model="basicBox.height">
-						<option v-for="(height, index) in basicBox.possibleBoxDimensions.heights" :key="index" :value="height">
-							{{ height }}
-						</option>
-					</o-select>
-					<div class="afterSelectText">
-						{{ unitType[unit] }}
-					</div>
-				</o-field>
-
-				<o-field class="basicBoxSelect" label="Basic compartment Width:">
-					<o-select v-model="basicBox.width">
-						<option v-for="(width, index) in basicBox.possibleBoxDimensions.widths" :key="index" :value="width">
-							{{ width }}
-						</option>
-					</o-select>
-					<div class="afterSelectText">
-						{{ unitType[unit] }}
-					</div>
-				</o-field>
-
-				<o-field label="Basic compartment Depth:">
-					<div class="afterSelectText">{{ shelf.depth }} {{ unitType[unit] }}</div>
-				</o-field>
-			</div>
-		</div>
-
-		<div>
-			<h2>Shelf Grid</h2>
-			<o-button @click="createBoxToArray(userBoxes, shelf, possibleUserBoxDimensions)">Add compartment</o-button>
-			<o-button @click="fillTestBoxes">Add Example compartments</o-button>
-			<o-button @click="deleteAllBoxes()">Delete all compartments</o-button>
-			<div v-if="invalidBoxes.length > 0">You have {{ invalidBoxes.length }} invalid compartments</div>
-			<div id="grid">
-				<div class="grid-stack"></div>
-			</div>
+		<div id="grid">
+			<div class="grid-stack"></div>
 		</div>
 
 		<div v-if="activeBox">
-			<h2>Configure your compartments</h2>
-
 			<div class="container--atom">
 				<div class="container--atom__inner">
-					<h3>
+					<h2>
 						Compartment {{ compartmentLabel(compartmentNumbers.get(activeBox.id) ?? 0) }}: {{ activeBox.height }} × {{ activeBox.width }}
 						{{ unitType[unit] }}
-					</h3>
+					</h2>
 
-					<h4>Configure the height and width of the compartment</h4>
-
-					<o-field label="compartment height:">
+					<o-field label="Height:">
 						<o-select v-model="activeBox.height">
 							<option v-for="(height, index) in possibleUserBoxDimensions.heights" :key="index" :value="height">
 								{{ height }}
@@ -113,7 +34,7 @@
 						</div>
 					</o-field>
 
-					<o-field label="compartment width:">
+					<o-field label="Width:">
 						<o-select v-model="activeBox.width">
 							<option v-for="(width, index) in possibleUserBoxDimensions.widths" :key="index" :value="width">
 								{{ width }}
@@ -123,200 +44,106 @@
 							{{ unitType[unit] }}
 						</div>
 					</o-field>
-					<h4>Choose if the compartment should have a connection on a side</h4>
-					<o-field>
-						<o-checkbox v-model="activeBox.connectorLeft" variant="warning"> Connection to the left side </o-checkbox>
 
-						<o-checkbox v-model="activeBox.connectorRight" variant="warning"> Connection to the right side </o-checkbox>
-					</o-field>
-					<h4>Choose if the compartment should have a back panel (improves stability)</h4>
 					<o-field>
-						<o-checkbox v-model="activeBox.backSide" variant="warning"> Backside </o-checkbox>
+						<o-checkbox v-model="activeBox.connectorLeft" variant="warning">Connect to the compartment on the left</o-checkbox>
+						<o-checkbox v-model="activeBox.connectorRight" variant="warning">Connect to the compartment on the right</o-checkbox>
 					</o-field>
-					<o-button @click="downloadBoxSVG(activeBox, userBoxes, project.exportSettings)">Download SVGs of compartment</o-button>
-					<o-button @click="deleteBox()">Delete Box</o-button>
+					<HelpTip title="What does a connection do?">
+						Compartments standing side by side can be joined with a small connector piece, so they cannot slide apart. Tick the box on
+						both compartments: the right side of the left one and the left side of the right one. A connector goes where their bottom
+						panels or their top panels are at the same height.
+					</HelpTip>
+
+					<o-field>
+						<o-checkbox v-model="activeBox.backSide" variant="warning">Back panel</o-checkbox>
+					</o-field>
+					<HelpTip title="Do I need a back panel?">
+						A back panel keeps the compartment square, so it cannot lean to one side. Give at least the bottom compartments of a high or
+						wide shelf a back panel. Compartments with a back panel are shown dark in the grid.
+					</HelpTip>
+
+					<o-button @click="downloadBoxSVG(activeBox, userBoxes, project.exportSettings)">Download the parts of this compartment</o-button>
+					<o-button @click="deleteBox()">Delete compartment</o-button>
 				</div>
 			</div>
-
-			<!-- <o-button @click="createBoxToArray(userBoxes, shelf, possibleUserBoxDimensions)">Add Box</o-button> -->
-			<o-button @click="downloadBoxesSVG(userBoxes, project.exportSettings)">Download SVGs of all compartments</o-button>
 		</div>
-		<div v-else>Just click on a Compartment to show its details</div>
+		<p v-else-if="userBoxes.length > 0">Click a compartment to change its size, connections and back panel.</p>
 	</div>
 </template>
 
-<script lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+<script setup lang="ts">
+import { computed, onMounted, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-
-import { type Box, type Shelf, type BoxDimensions, isValidShelf } from '../logic/calculator';
-import { createTestBox, createBoxToArray, updateBoxDimensions } from '../logic/box';
-import { calculateGrid, resetGrid } from '../logic/boxGrid';
-import { downloadBoxSVG, downloadBoxesSVG } from '../logic/svg';
-
 import 'gridstack/dist/gridstack.css';
 import { type GridStackOptions } from 'gridstack';
 import { unitType } from 'makerjs';
+
+import { type Box, type Shelf } from '@/logic/calculator';
+import { createBoxToArray } from '@/logic/box';
+import { calculateGrid, resetGrid } from '@/logic/boxGrid';
+import { downloadBoxSVG } from '@/logic/svg';
+import { compartmentLabel, numberCompartments } from '@/logic/shelf';
 import { useActiveBoxStore } from '@/store/activeBox';
 import { useProjectStore } from '@/store/project';
-import { compartmentLabel, numberCompartments } from '@/logic/shelf';
-
-/**
- * An example shelf that can be built: two connected compartments with a back panel on the floor,
- * two compartments stacked on them and a tall one beside them.
- */
-function createTestBoxes(shelf: Shelf, dimensions: BoxDimensions, rows: number): Box[] {
-	const { heights, widths } = dimensions;
-	const box = (x: number, h: number, w: number, bottom: number, options: Partial<Box> = {}) =>
-		reactive(Object.assign(createTestBox(shelf, dimensions, x, bottom - h, heights[h - 1], widths[w - 1]), options));
-	return [
-		box(0, 2, 2, rows, { connectorRight: true, backSide: true }),
-		box(2, 2, 1, rows, { connectorLeft: true }),
-		box(0, 1, 2, rows - 2),
-		box(2, 1, 1, rows - 2),
-		box(4, 3, 1, rows),
-	];
-}
-
-const testShelf = reactive<Shelf>({
-	height: 2000,
-	width: 3000,
-	depth: 400,
-});
+import HelpTip from '@/components/HelpTip.vue';
 
 function gridOptions(shelf: Shelf, basicBox: Box): GridStackOptions {
-	const shelfHeight = shelf.height ? shelf.height : 0;
-	const shelfWidth = shelf.width ? shelf.width : 0;
-
 	return {
-		column: shelfWidth / basicBox.width,
-		row: shelfHeight / basicBox.height,
+		column: (shelf.width ?? 0) / basicBox.width,
+		row: (shelf.height ?? 0) / basicBox.height,
 		mode: 'float',
 		cellHeight: `50px`,
 	};
 }
-export default {
-	name: 'BoxSystem',
 
-	setup() {
-		const store = useActiveBoxStore();
-		const project = useProjectStore();
-		const { machine, unit } = storeToRefs(project);
-		const material = project.material;
+const store = useActiveBoxStore();
+const project = useProjectStore();
+const { unit, possibleUserBoxDimensions } = storeToRefs(project);
+const { shelf, userBoxes, basicBox } = project;
 
-		const activeBox = computed(() => store.activeBox);
+const activeBox = computed(() => store.activeBox);
+const compartmentNumbers = computed(() => numberCompartments(userBoxes));
+const invalidBoxes = computed(() => userBoxes.filter((box) => !box.validDimensions));
 
-		let mounted = false;
+let mounted = false;
+const drawGrid = () => calculateGrid(gridOptions(shelf, basicBox), shelf, basicBox, userBoxes);
 
-		const shelf = project.shelf;
+onMounted(() => {
+	mounted = true;
+	drawGrid();
+});
 
-		const userBoxes = project.userBoxes;
+watch([shelf, basicBox, userBoxes], () => {
+	if (!mounted) return;
+	resetGrid('grid');
+	drawGrid();
+});
 
-		const { possibleBasicBoxDimensions, possibleUserBoxDimensions } = storeToRefs(project);
+// Remove boxes from the existing reactive array (never reassign it): the
+// template and watchers keep a reference to it and redraw the grid.
+function deleteBox(): void {
+	const box = activeBox.value;
+	if (!box) return;
+	const index = userBoxes.findIndex((b) => b.id === box.id);
+	if (index !== -1) userBoxes.splice(index, 1);
+	store.setActiveBox(undefined);
+}
 
-		const basicBox = project.basicBox;
-
-		const compartmentNumbers = computed(() => numberCompartments(userBoxes));
-
-		const invalidBoxes = ref<Box[]>([]);
-
-		onMounted(() => {
-			mounted = true;
-
-			calculateGrid(gridOptions(shelf, basicBox), shelf, basicBox, userBoxes);
-		});
-
-		watch(shelf, () => {
-			if (isValidShelf(shelf, machine.value)) {
-				// Keep the basic compartment's size if it still fits the shelf (e.g. after opening a project)
-				const possible = possibleBasicBoxDimensions.value;
-				basicBox.possibleBoxDimensions = possible;
-				if (!possible.heights.includes(basicBox.height)) basicBox.height = possible.heights[0];
-				if (!possible.widths.includes(basicBox.width)) basicBox.width = possible.widths[0];
-				basicBox.depth = shelf.depth ? shelf.depth : 0;
-			}
-		});
-
-		watch([shelf, basicBox, userBoxes], () => {
-			if (mounted) {
-				// TODO change rows & columns of grid based on basic box
-				resetGrid('grid');
-				calculateGrid(gridOptions(shelf, basicBox), shelf, basicBox, userBoxes);
-			}
-		});
-
-		watch(possibleUserBoxDimensions, (newBoxDimensions) => {
-			if (mounted) {
-				userBoxes.forEach((box) => updateBoxDimensions(box, newBoxDimensions));
-			}
-		});
-
-		watch(userBoxes, () => {
-			const boxes: Box[] = [];
-			userBoxes.forEach((box: Box) => {
-				if (!box.validDimensions) boxes.push(box);
-			});
-			invalidBoxes.value = boxes;
-		});
-
-		function fillTestData(): void {
-			shelf.height = testShelf.height;
-			shelf.width = testShelf.width;
-			shelf.depth = testShelf.depth;
-		}
-
-		function fillTestBoxes(): void {
-			if (possibleUserBoxDimensions.value.heights.length >= 3 && possibleUserBoxDimensions.value.widths.length >= 2 && shelf.height) {
-				const rows = Math.floor(shelf.height / basicBox.height);
-				const testBoxes = createTestBoxes(shelf, possibleUserBoxDimensions.value, rows);
-				testBoxes.forEach((box) => userBoxes.push(box));
-			}
-		}
-
-		// Remove boxes from the existing reactive array (never reassign it): the
-		// template and watchers keep a reference to it and redraw the grid.
-		function deleteBox(): void {
-			const box = activeBox.value;
-			if (!box) return;
-			const index = userBoxes.findIndex((b) => b.id === box.id);
-			if (index !== -1) userBoxes.splice(index, 1);
-			store.setActiveBox(undefined);
-		}
-
-		function deleteAllBoxes(): void {
-			userBoxes.splice(0);
-			store.setActiveBox(undefined);
-		}
-
-		return {
-			shelf,
-			basicBox,
-			userBoxes,
-			possibleUserBoxDimensions,
-			downloadBoxSVG,
-			downloadBoxesSVG,
-			invalidBoxes,
-			unitType,
-			activeBox,
-			project,
-			compartmentNumbers,
-			compartmentLabel,
-			machine,
-			material,
-			unit,
-
-			// Functions
-			createBoxToArray,
-			fillTestData,
-			fillTestBoxes,
-			deleteBox,
-			deleteAllBoxes,
-		};
-	},
-};
+function deleteAllBoxes(): void {
+	if (!window.confirm('Delete all compartments?')) return;
+	userBoxes.splice(0);
+	store.setActiveBox(undefined);
+}
 </script>
 
 <style lang="scss">
+.layout__warning {
+	color: #c00;
+	font-weight: bold;
+	margin: 8px 0;
+}
+
 .box {
 	&--invalid {
 		background: repeating-linear-gradient(45deg, rgb(168, 40, 40), rgb(168, 40, 40) 10px, hsla(0, 0%, 100%, 0) 10px, hsla(0, 0%, 100%, 0) 20px);
@@ -330,8 +157,7 @@ export default {
 .grid-stack {
 	border: 1px solid var(--color-primary-dark);
 	border-radius: 4px;
-
-	// margin: 16px;
+	margin-top: 16px;
 
 	&-item {
 		border: 3px solid;
@@ -342,7 +168,6 @@ export default {
 			height: 100%;
 
 			display: flex;
-			// flex-direction: column;
 			justify-content: center;
 
 			background-color: var(--color-primary-light);
