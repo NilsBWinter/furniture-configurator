@@ -32,14 +32,14 @@
 				</o-field>
 
 				<o-field v-if="machineRef.dogboneRadius" :label="`Dogbone radius:`">
-					<o-input icon="diameter" type="number" v-model.number="machineRef.dogboneRadius" />
+					<o-input icon="diameter" type="number" step="any" v-model.number="machineRef.dogboneRadius" />
 					<div class="afterSelectText">
 						{{ unitType[unit] }}
 					</div>
 				</o-field>
 
 				<o-field v-if="!machineRef.dogboneRadius" :label="`Kerf:`">
-					<o-input type="number" v-model.number="machineRef.kerf" min="0" oninput="validity.valid || (value = '')" />
+					<o-input type="number" step="any" v-model.number="machineRef.kerf" min="0" oninput="validity.valid || (value = '')" />
 					<div class="afterSelectText">
 						{{ unitType[unit] }}
 					</div>
@@ -48,21 +48,33 @@
 				<h2>Enter the specifications of your Processing</h2>
 
 				<o-field :label="`Longer Side:`" variant="#222">
-					<o-input type="number" v-model.number="machineRef.processingArea.longSide" min="0" oninput="validity.valid || (value = '')" />
+					<o-input
+						type="number"
+						step="any"
+						v-model.number="machineRef.processingArea.longSide"
+						min="0"
+						oninput="validity.valid || (value = '')"
+					/>
 					<div class="afterSelectText">
 						{{ unitType[unit] }}
 					</div>
 				</o-field>
 
 				<o-field :label="`Shorter Side:`">
-					<o-input type="number" v-model.number="machineRef.processingArea.shortSide" min="0" oninput="validity.valid || (value = '')" />
+					<o-input
+						type="number"
+						step="any"
+						v-model.number="machineRef.processingArea.shortSide"
+						min="0"
+						oninput="validity.valid || (value = '')"
+					/>
 					<div class="afterSelectText">
 						{{ unitType[unit] }}
 					</div>
 				</o-field>
 
 				<o-field :label="`Material Thickness:`">
-					<o-input type="number" v-model.number="materialRef.thickness" min="0" oninput="validity.valid || (value = '')" />
+					<o-input type="number" step="any" v-model.number="materialRef.thickness" min="0" oninput="validity.valid || (value = '')" />
 					<div class="afterSelectText">
 						{{ unitType[unit] }}
 					</div>
@@ -158,7 +170,7 @@ export default {
 		// Fills in Testdata to show User possible Inputs
 		function fillTestData(): void {
 			machineRef.value.processingArea = testProcessingArea;
-			machineRef.value.kerf = 3;
+			machineRef.value.kerf = 0.2;
 			materialRef.type = testMaterial.type;
 			materialRef.thickness = testMaterial.thickness;
 		}

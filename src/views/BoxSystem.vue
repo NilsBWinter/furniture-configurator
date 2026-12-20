@@ -10,14 +10,14 @@
 				<h2>Enter the dimensions of your shelf</h2>
 
 				<o-field :label="`Shelf Height:`">
-					<o-input type="number" v-model.number="shelf.height" min="0" oninput="validity.valid || (value = '')" />
+					<o-input type="number" step="any" v-model.number="shelf.height" min="0" oninput="validity.valid || (value = '')" />
 					<div class="afterSelectText">
 						{{ unitType[unit] }}
 					</div>
 				</o-field>
 
 				<o-field :label="`Shelf Width:`">
-					<o-input type="number" v-model.number="shelf.width" min="0" oninput="validity.valid || (value = '')" />
+					<o-input type="number" step="any" v-model.number="shelf.width" min="0" oninput="validity.valid || (value = '')" />
 					<div class="afterSelectText">
 						{{ unitType[unit] }}
 					</div>
@@ -26,6 +26,7 @@
 				<o-field :label="`Shelf Depth:`">
 					<o-input
 						type="number"
+						step="any"
 						v-model.number="shelf.depth"
 						useHtml5Validation
 						:max="machine.processingArea.longSide"

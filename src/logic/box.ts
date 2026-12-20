@@ -10,6 +10,7 @@ import {
 	isValidShortWidth,
 	isValidLongDepth,
 	type Machine,
+	roundSize,
 } from './calculator';
 
 /**
@@ -119,13 +120,17 @@ export function calculatePossibleBasicBoxDimensions(shelf: Shelf, machine: Machi
 	const shelfWidth = shelf.width ? shelf.width : 0;
 
 	rangeSteps.forEach((step) => {
-		const height = shelfHeight / step;
-		const width = shelfWidth / step;
-		if (isValidLongHeight(shelf, machine, height)) longHeights.push(height);
-		if (isValidLongWidth(shelf, machine, width)) longWidths.push(width);
+		// Only steps that give an exact size on the size grid (e.g. not 2000 / 3)
+		const height = roundSize(shelfHeight / step);
+		const width = roundSize(shelfWidth / step);
+		const exactHeight = Math.abs(height * step - shelfHeight) < 1e-6;
+		const exactWidth = Math.abs(width * step - shelfWidth) < 1e-6;
 
-		if (isValidShortHeight(shelf, machine, height)) shortHeights.push(height);
-		if (isValidShortWidth(shelf, machine, width)) shortWidths.push(width);
+		if (exactHeight && isValidLongHeight(shelf, machine, height)) longHeights.push(height);
+		if (exactWidth && isValidLongWidth(shelf, machine, width)) longWidths.push(width);
+
+		if (exactHeight && isValidShortHeight(shelf, machine, height)) shortHeights.push(height);
+		if (exactWidth && isValidShortWidth(shelf, machine, width)) shortWidths.push(width);
 	});
 
 	if (!isValidLongDepth(shelf, machine, depth))
@@ -155,10 +160,10 @@ export function calculatePossibleUserBoxDimensions(shelf: Shelf, processingArea:
 	const shelfWidth = shelf.width ? shelf.width : 0;
 
 	rangeSteps.forEach((step) => {
-		const height = basicBox.height * step;
-		const width = basicBox.width * step;
-		if (basicBox.height * step <= shelfHeight) heights.push(height);
-		if (basicBox.width * step <= shelfWidth) widths.push(width);
+		const height = roundSize(basicBox.height * step);
+		const width = roundSize(basicBox.width * step);
+		if (height <= shelfHeight) heights.push(height);
+		if (width <= shelfWidth) widths.push(width);
 	});
 	return {
 		heights: heights,
