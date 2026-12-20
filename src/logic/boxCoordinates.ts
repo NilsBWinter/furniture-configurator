@@ -38,6 +38,20 @@ export interface KeySlots {
 	bottom: number[];
 }
 
+/** Where a compartment's side panels have a connector: at the bottom and/or the top, per side */
+export interface ConnectorNotches {
+	left: { bottom: boolean; top: boolean };
+	right: { bottom: boolean; top: boolean };
+}
+
+/** Notches at the bottom and the top of every side with a connector, as ticked on the compartment */
+export function notchesFromFlags(box: Pick<Box, 'connectorLeft' | 'connectorRight'>): ConnectorNotches {
+	return {
+		left: { bottom: box.connectorLeft, top: box.connectorLeft },
+		right: { bottom: box.connectorRight, top: box.connectorRight },
+	};
+}
+
 /**
  * The cut outlines of a compartment. It is built like a crate: the top and bottom panels lie
  * at the very top and bottom of the side panels, joined to them with fingers at the corners,
@@ -51,6 +65,9 @@ export interface KeySlots {
  * Top/bottom panel (x = width, y = depth from the front): tabs on the 2nd and 4th field of the
  * left and right edge reach to the outside of the side panels; a T-shaped notch in the middle of
  * the edge holds a connector.
+ *
+ * Connector notches are only cut where `notches` says (by default on every level of a side with a
+ * connector, see connectorNotches() for only the ones in use).
  *
  * Connector: lies in the plane of the top or bottom panels, across the two touching side panels,
  * its ends in the T-shaped notches of both compartments' panels. It drops in from above (top) or
@@ -75,6 +92,7 @@ export function boxCoordinates(
 	machine: Machine,
 	unit: Unit = 'Millimeter',
 	keys: KeySlots = { top: [], bottom: [] },
+	notches: ConnectorNotches = notchesFromFlags(box),
 ): Coordinates {
 	const dogboneRadius = machine.dogboneRadius ? machine.dogboneRadius : 0;
 
@@ -149,29 +167,32 @@ export function boxCoordinates(
 		return { paths };
 	}
 
-	/** Whether the side panel on this side has a connector notch */
-	const connectedSide = (side: 'LEFT' | 'RIGHT') => box.connector === side || box.connector === 'BOTH';
-
 	/**
 	 * The side panel: fingers at the corners, notches for the panels' tabs (and the connector)
 	 * along the top and bottom edge, slots for the back panel
 	 */
-	function boxSide(side: 'LEFT' | 'RIGHT'): IModel {
-		const notched = (i: number) => i % 2 === 1 || (i === 2 && connectedSide(side));
-		// A notch is wider by the joint play, the finger beside it that much narrower
-		const edge = (i: number) => {
-			if (i <= 0 || i >= fields || notched(i) === notched(i - 1)) return i * field;
-			return i * field + (notched(i) ? -play / 2 : play / 2);
+	function boxSide(side: 'left' | 'right'): IModel {
+		/** The fields of an edge that are notched, and where each field starts */
+		const fieldsOf = (connector: boolean) => {
+			const notched = (i: number) => i % 2 === 1 || (i === 2 && connector);
+			// A notch is wider by the joint play, the finger beside it that much narrower
+			const at = (i: number) => {
+				if (i <= 0 || i >= fields || notched(i) === notched(i - 1)) return i * field;
+				return i * field + (notched(i) ? -play / 2 : play / 2);
+			};
+			return { notched, at };
 		};
+		const bottom = fieldsOf(notches[side].bottom);
+		const top = fieldsOf(notches[side].top);
 
 		const outline: number[][] = [];
 		for (let i = 0; i < fields; i++) {
-			const y = notched(i) ? materialThickness : 0;
-			outline.push([edge(i), y], [edge(i + 1), y]);
+			const y = bottom.notched(i) ? materialThickness : 0;
+			outline.push([bottom.at(i), y], [bottom.at(i + 1), y]);
 		}
 		for (let i = fields - 1; i >= 0; i--) {
-			const y = notched(i) ? boxHeight - materialThickness : boxHeight;
-			outline.push([edge(i + 1), y], [edge(i), y]);
+			const y = top.notched(i) ? boxHeight - materialThickness : boxHeight;
+			outline.push([top.at(i + 1), y], [top.at(i), y]);
 		}
 		const model = outlineModel(outline);
 
@@ -285,8 +306,8 @@ export function boxCoordinates(
 			return points;
 		}
 
-		const right = edge(w - materialThickness, 1, connectedSide('RIGHT'));
-		const left = edge(materialThickness, -1, connectedSide('LEFT')).reverse();
+		const right = edge(w - materialThickness, 1, notches.right[which]);
+		const left = edge(materialThickness, -1, notches.left[which]).reverse();
 		const model = outlineModel([...right, ...left]);
 
 		const holes: IModelMap = {};
@@ -347,8 +368,8 @@ export function boxCoordinates(
 	const kerf = effectiveKerf(machine);
 
 	return {
-		leftSide: compensateKerf(boxSide('LEFT'), kerf),
-		rightSide: compensateKerf(boxSide('RIGHT'), kerf),
+		leftSide: compensateKerf(boxSide('left'), kerf),
+		rightSide: compensateKerf(boxSide('right'), kerf),
 		connector: compensateKerf(connector(connectorTenonWidth, connectorTenonLength), kerf),
 		groundSide: compensateKerf(boxPlate('bottom'), kerf),
 		topSide: compensateKerf(boxPlate('top'), kerf),

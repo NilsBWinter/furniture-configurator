@@ -89,6 +89,11 @@ export default {
 		labelsHelpTitle: 'How are the labels made?',
 		labelsHelp:
 			'The names (e.g. C3 SIDE) are drawn in red, the cuts in black. Set your machine to engrave or score red lines (laser: low power, high speed; CNC: a V-bit, or leave the red lines out). Upright text shows which way is up, or on the top/bottom panels where the front is.',
+		notches: 'Connector notches',
+		spareNotches: 'Also cut notches for connectors that are not used yet',
+		notchesHelpTitle: 'What are spare notches?',
+		notchesHelp:
+			'Normally a connector notch is only cut where a connector goes: at the bottom, at the top, or both. With spare notches, every side with a connection ticked gets a notch at the bottom and at the top, and both panels get the T-shaped notch. Then you can rearrange the compartments later without cutting new parts. Unused notches stay open as small gaps.',
 	},
 	presets: {
 		'laser-small': 'Small laser cutter (600 × 400 mm)',

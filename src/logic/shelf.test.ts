@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { createTestBox } from './box';
 import { type BoxDimensions, type Material, type Shelf } from './calculator';
-import { PartKind, compartmentParts, cutList, cutListText, findConnections, keySlots, numberCompartments, stackKeys } from './shelf';
+import {
+	PartKind,
+	compartmentParts,
+	connectorNotches,
+	cutList,
+	cutListText,
+	findConnections,
+	keySlots,
+	numberCompartments,
+	sameSides,
+	stackKeys,
+} from './shelf';
 
 const shelf: Shelf = { height: 2000, width: 3000, depth: 400 };
 const material: Material = { thickness: 20 };
@@ -80,6 +91,38 @@ describe('compartmentParts', () => {
 			[PartKind.top, 1],
 			[PartKind.back, 1],
 		]);
+	});
+});
+
+describe('connectorNotches', () => {
+	// a tall compartment beside a stack of two: connected at the bottom to the lower one, at the top to the upper one
+	const tall = at(0, 0, 2, 1, { right: true });
+	const lower = at(1, 1, 1, 1, { left: true, right: true });
+	const upper = at(1, 0, 1, 1, { left: true });
+	const side = at(2, 1, 1, 1, { left: true });
+	const boxes = [tall, lower, upper, side];
+
+	it('notches only the levels where a connector goes', () => {
+		expect(connectorNotches(tall, boxes)).toEqual({ left: { bottom: false, top: false }, right: { bottom: true, top: true } });
+		expect(connectorNotches(lower, boxes)).toEqual({ left: { bottom: true, top: false }, right: { bottom: true, top: true } });
+		expect(connectorNotches(upper, boxes)).toEqual({ left: { bottom: false, top: true }, right: { bottom: false, top: false } });
+	});
+
+	it('notches every level of a ticked side with spare notches, or without the other compartments', () => {
+		const all = { bottom: true, top: true };
+		const none = { bottom: false, top: false };
+		expect(connectorNotches(upper, boxes, true)).toEqual({ left: all, right: none });
+		expect(connectorNotches(upper)).toEqual({ left: all, right: none });
+	});
+
+	it('uses the same side panel twice only when both sides are notched alike', () => {
+		expect(sameSides(connectorNotches(side, boxes))).toBe(false);
+		// connected on both sides, but at different levels: a left and a right side panel
+		expect(sameSides(connectorNotches(lower, boxes))).toBe(false);
+		expect(sameSides(connectorNotches(lower, boxes, true))).toBe(true);
+		const kinds = cutList(boxes, material, 'Millimeter').compartments.map((c) => c.parts[0].kind);
+		expect(kinds).toContain(PartKind.leftSide);
+		expect(cutList(boxes, material, 'Millimeter', true).compartments.find((c) => c.box === lower)!.parts[0].kind).toBe(PartKind.side);
 	});
 });
 

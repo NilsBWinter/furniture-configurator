@@ -15,6 +15,7 @@ import {
 	compartmentLabel,
 	cutList,
 	cutListText,
+	connectorNotches,
 	keySlots,
 	numberCompartments,
 	partComponents,
@@ -32,8 +33,10 @@ export interface ExportSettings {
 	svgUnit?: Unit;
 	/** Engrave the part names onto the parts (red lines) */
 	engraveLabels?: boolean;
-	/** All compartments of the shelf, for the key slots where they stand on each other */
+	/** All compartments of the shelf, for the key slots where they stand on each other and the connector notches in use */
 	boxes?: readonly Box[];
+	/** Cut connector notches on both levels of every side with a connector, see connectorNotches() */
+	spareNotches?: boolean;
 }
 
 /**
@@ -74,7 +77,8 @@ export function getSVG(
 /** The drawing of one part, with its engraved label if wanted */
 export function partModel(box: Box, kind: PartKind, number: number | undefined, settings: ExportSettings): IModel {
 	const keys = settings.boxes ? keySlots(box, stackKeys(settings.boxes, settings.material, settings.unit)) : undefined;
-	const model = boxCoordinates(box, settings.material, settings.machine, settings.unit, keys)[partComponents[kind]];
+	const notches = connectorNotches(box, settings.boxes, settings.spareNotches);
+	const model = boxCoordinates(box, settings.material, settings.machine, settings.unit, keys, notches)[partComponents[kind]];
 	const middle = kind === PartKind.top || kind === PartKind.bottom ? 0.25 : 0.5;
 	return settings.engraveLabels ? labeledPart(model, partLabelText(kind, number), settings.unit, middle) : model;
 }
@@ -117,7 +121,7 @@ const encode = (files: Record<string, string>) => Object.fromEntries(Object.entr
  */
 export function shelfZip(boxes: Box[], exportSettings: ExportSettings): Uint8Array {
 	const settings = { ...exportSettings, boxes };
-	const list = cutList(boxes, settings.material, settings.unit);
+	const list = cutList(boxes, settings.material, settings.unit, settings.spareNotches);
 	const tree: Record<string, Uint8Array | Record<string, Uint8Array>> = {};
 	for (const compartment of list.compartments) {
 		tree[compartmentFileName(compartment.number, compartment.box, settings.svgUnit ?? settings.unit)] = encode(
@@ -136,7 +140,7 @@ export function shelfZip(boxes: Box[], exportSettings: ExportSettings): Uint8Arr
  */
 export function compartmentZip(box: Box, boxes: Box[], exportSettings: ExportSettings): Uint8Array {
 	const settings = { ...exportSettings, boxes };
-	const list = cutList(boxes, settings.material, settings.unit);
+	const list = cutList(boxes, settings.material, settings.unit, settings.spareNotches);
 	const compartment = list.compartments.find((c) => c.box.id === box.id);
 	if (!compartment) return zipSync({});
 	const files = {

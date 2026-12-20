@@ -1,6 +1,16 @@
 import { type Box } from './calculator';
 import { t } from '@/i18n';
-import { type StackKey, compartmentLabel, compartmentsBelow, findConnections, numberCompartments, sortedCompartments, stackKeys } from './shelf';
+import {
+	type StackKey,
+	compartmentLabel,
+	compartmentsBelow,
+	connectorNotches,
+	findConnections,
+	numberCompartments,
+	sameSides,
+	sortedCompartments,
+	stackKeys,
+} from './shelf';
 
 /**
  * One instruction of the build guide. Steps are data, the wording comes from {@link stepText},
@@ -47,6 +57,7 @@ export function buildGuide(
 	totalParts: number,
 	floorRow?: number,
 	keys: readonly StackKey[] = stackKeys(boxes, {}),
+	spareNotches = false,
 ): GuideSection[] {
 	if (boxes.length === 0) return [];
 
@@ -64,7 +75,7 @@ export function buildGuide(
 
 	for (const box of sortedCompartments(boxes)) {
 		const number = numberOf(box);
-		const sides = box.connectorLeft === box.connectorRight ? 'same' : 'leftRight';
+		const sides = sameSides(connectorNotches(box, boxes, spareNotches)) ? 'same' : 'leftRight';
 		const steps: GuideStep[] = [
 			{ type: 'plateIntoSide', sides },
 			...(box.backSide ? [{ type: 'backIntoSide' } as const] : []),

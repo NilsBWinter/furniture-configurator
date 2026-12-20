@@ -45,7 +45,8 @@ export function exampleProject(): ProjectData {
  *     row 2   [A ][ B ][ D ]
  *
  * - A is tall beside the stack B + C: a connector only at the bottom (A–B) and only at the top (A–C)
- * - B has connectors on both sides, so both side panels are the same; A, C and D need a left and a right one
+ * - B has connectors on both sides, at the bottom on the left but at the bottom and the top on the right,
+ *   so it needs a left and a right side panel (with spare notches, the same one twice); so do A, C and D
  * - B–D share bottom and top: two connectors
  * - A and D have a back panel
  * - E is twice as wide and stands on A and C, three compartments high

@@ -47,6 +47,8 @@ export const useProjectStore = defineStore('project', () => {
 	/** Options for the cutting files */
 	const options = reactive({
 		engraveLabels: true,
+		/** Cut connector notches on both levels of every side with a connector, to rearrange the compartments later */
+		spareNotches: false,
 	});
 
 	// All lengths are kept in millimeters; `unit` is only how they are shown and exported
@@ -57,6 +59,7 @@ export const useProjectStore = defineStore('project', () => {
 		svgUnit: unit.value,
 		engraveLabels: options.engraveLabels,
 		boxes: userBoxes,
+		spareNotches: options.spareNotches,
 	}));
 
 	/** Sizes the basic compartment can have: they divide the shelf evenly and fit on the machine */
@@ -130,7 +133,7 @@ export const useProjectStore = defineStore('project', () => {
 		applyMachine(data.machine);
 		Object.assign(material, { type: undefined, thickness: undefined }, data.material);
 		Object.assign(shelf, { height: undefined, width: undefined, depth: undefined }, data.shelf);
-		Object.assign(options, data.options);
+		Object.assign(options, { engraveLabels: true, spareNotches: false }, data.options);
 
 		const possible = possibleBasicBoxDimensions.value;
 		basicBox.possibleBoxDimensions = possible;
