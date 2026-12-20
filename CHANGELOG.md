@@ -4,6 +4,104 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.3.4
+
+### Added
+- A second example, "Load small test shelf": 450 × 450 × 120 mm from 3 mm
+  plywood on a small 600 × 400 mm laser cutter (three sheets). It uses every
+  kind of joint in little material: stacked compartments, a wide compartment
+  on two narrow ones, connectors at the bottom only, at the top only and at
+  both, separate left and right sides, and back panels. Cut it first to try
+  the machine settings before a full-size shelf.
+
+## 2.3.3
+
+### Added
+- German translation (vue-i18n). Switch the language in the project bar; the
+  choice is kept in the browser, the browser's language is used at first.
+- Everything is translated: the page, help tips, layout checks, build guide,
+  cut list, file names and the engraved part labels (e.g. `F3 SEITE`,
+  compartments are `F` for Fach in German).
+
+### Fixed
+- The "Connect all neighbours" button was shown without button style.
+
+## 2.3.2
+
+### Added
+- 3D view of the assembled shelf in the layout step ("Show 3D view"): drag to
+  turn it, scroll to zoom; the selected compartment is shown in orange. It is
+  drawn with three.js, which is only loaded when the view is opened.
+
+## 2.3.1
+
+### Changed
+- All lengths are kept in millimeters inside the app; the chosen unit only
+  decides how they are shown and entered. Switching the unit no longer leaves
+  the numbers wrong: they are converted.
+- The SVG files, file names and the cut list use the chosen unit.
+- Project files are now format 2 (lengths in millimeters). Older files are
+  converted when opened.
+
+### Added
+- Units are listed with their names and symbols (mm, cm, m, in, ft).
+
+## 2.3.0
+
+### Added
+- Sheet nesting: all parts are packed onto sheets of the machine bed's size
+  (MaxRects, parts may be turned by 90°, 5 mm between parts and to the edge).
+  The cut step shows how many sheets are needed with a preview of each, and
+  "Download sheets (ZIP)" gives one SVG per sheet plus the cut list. Parts
+  larger than the bed are listed. The separate part files are still
+  available.
+
+## 2.2.2
+
+### Added
+- Part preview: the selected compartment shows drawings of all its parts at
+  the same scale, with name, quantity and size; the cut list shows the shape
+  of every part. The drawings are the same as in the download, including
+  slots and engraved labels.
+
+## 2.2.1
+
+### Added
+- Layout check below the grid, in plain words:
+  - problems (red, block the next step): compartments with nothing below
+    them, parts too big for the machine bed (including the kerf),
+    compartments too low or too narrow for the material;
+  - warnings (orange): side panels that do not stand on a side panel below,
+    connections without a partner or without a shared panel height;
+  - tips: neighbours that could be connected, with a "Connect all
+    neighbours" button.
+- Compartments with problems are outlined in the grid; clicking a message
+  selects the compartment.
+
+### Changed
+- "Add compartment" puts the new compartment at the lowest free place, on the
+  floor or on another compartment, instead of the top left corner.
+
+## 2.2.0
+
+### Added
+- Guided steps: Machine → Material → Shelf → Layout → Cut → Build. Each step
+  says what is still missing before you can go on; finished steps get a tick.
+- Machine presets (small, medium and large laser cutter, CNC router) with bed
+  size, kerf and tool radius; "Other machine" for your own values.
+- Material presets per machine type (plywood, MDF, acrylic) and a reminder to
+  measure the real thickness with a caliper.
+- Help tips in plain words: bed size, kerf, dogbones, part labels, shelf size,
+  basic compartment, connections and back panels.
+- "Load example" loads a complete shelf for a medium laser cutter and 6 mm
+  plywood.
+
+### Changed
+- The basic settings are split into the Machine and Material steps, the shelf
+  system into the Shelf and Layout steps.
+- The two "Fill with Example Data" / "Add Example compartments" buttons are
+  replaced by "Load example".
+
 ## 2.1.4
 
 ### Added

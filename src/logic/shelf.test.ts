@@ -98,7 +98,7 @@ describe('cutList', () => {
 	});
 
 	it('renders as text for the download', () => {
-		const text = cutListText(cutList([at(0, 0)], material, 'Millimeter'), 'mm', 20);
+		const text = cutListText(cutList([at(0, 0)], material, 'Millimeter'), 'Millimeter', 20);
 		expect(text).toContain('Compartment C1 (200 x 300 mm)');
 		expect(text).toContain('2x   Top/bottom panel    300 x 400 mm');
 	});
