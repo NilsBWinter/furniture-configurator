@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.3.0
+
+### Added
+- Sheet nesting: all parts are packed onto sheets of the machine bed's size
+  (MaxRects, parts may be turned by 90°, 5 mm between parts and to the edge).
+  The cut step shows how many sheets are needed with a preview of each, and
+  "Download sheets (ZIP)" gives one SVG per sheet plus the cut list. Parts
+  larger than the bed are listed. The separate part files are still
+  available.
+
 ## 2.2.2
 
 ### Added
