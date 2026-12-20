@@ -10,24 +10,31 @@
 				<h2>Enter the dimensions of your shelf</h2>
 
 				<o-field :label="`Shelf Height:`">
-					<o-input type="number" v-model.number="shelf.height" min=0 oninput="validity.valid||(value='');" />
-					<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
+					<o-input type="number" v-model.number="shelf.height" min="0" oninput="validity.valid || (value = '')" />
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
 				</o-field>
 
 				<o-field :label="`Shelf Width:`">
-					<o-input type="number" v-model.number="shelf.width" min=0 oninput="validity.valid||(value='');" />
-					<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
+					<o-input type="number" v-model.number="shelf.width" min="0" oninput="validity.valid || (value = '')" />
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
 				</o-field>
 
 				<o-field :label="`Shelf Depth:`">
-					<o-input type="number" v-model.number="shelf.depth" useHtml5Validation :max="machine.processingArea.longSide" min=0 oninput="validity.valid||(value='');" />
-					<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
+					<o-input
+						type="number"
+						v-model.number="shelf.depth"
+						useHtml5Validation
+						:max="machine.processingArea.longSide"
+						min="0"
+						oninput="validity.valid || (value = '')"
+					/>
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
 				</o-field>
 			</div>
 		</div>
@@ -35,12 +42,12 @@
 		<div class="container--atom">
 			<div class="container--atom__inner">
 				<h2>
-					Define the dimensions of your basic compartment<br/>
+					Define the dimensions of your basic compartment<br />
 					(this will define your smallest item size in the shelf Grid)
 				</h2>
 				<p>
-					You can define bigger boxes based on your basic compartment (the dimesnions of your basic box have to be a divider by the maximum of the
-					possible processable area of you machine)
+					You can define bigger boxes based on your basic compartment (the dimesnions of your basic box have to be a divider by the maximum
+					of the possible processable area of you machine)
 				</p>
 
 				<o-field class="basicBoxSelect" label="Basic compartment Height:">
@@ -49,8 +56,8 @@
 							{{ height }}
 						</option>
 					</o-select>
-					<div class="afterSelectText"> 
-						{{unitType[unit]}}
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
 					</div>
 				</o-field>
 
@@ -60,15 +67,13 @@
 							{{ width }}
 						</option>
 					</o-select>
-					<div class="afterSelectText"> 
-						{{unitType[unit]}}
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
 					</div>
 				</o-field>
 
 				<o-field label="Basic compartment Depth:">
-					<div class="afterSelectText"> 
-						{{shelf.depth}} {{unitType[unit]}}
-					</div>
+					<div class="afterSelectText">{{ shelf.depth }} {{ unitType[unit] }}</div>
 				</o-field>
 			</div>
 		</div>
@@ -89,51 +94,50 @@
 
 			<div class="container--atom">
 				<div class="container--atom__inner">
+					<h3>Compartment {{ activeBox.h }}.{{ activeBox.w }} Height:{{ activeBox.height }} Width:{{ activeBox.width }}</h3>
 
-					<h3>Compartment {{activeBox.h}}.{{activeBox.w}} Height:{{ activeBox.height }} Width:{{ activeBox.width }}</h3>
+					<h4>Configure the height and width of the compartment</h4>
 
-						<h4>Configure the height and width of the compartment</h4>
+					<o-field label="compartment height:">
+						<o-select v-model="activeBox.height">
+							<option v-for="(height, index) in possibleUserBoxDimensions.heights" :key="index" :value="height">
+								{{ height }}
+							</option>
+						</o-select>
+						<div class="afterSelectText">
+							{{ unitType[unit] }}
+						</div>
+					</o-field>
 
-						<o-field label="compartment height:">
-							<o-select v-model="activeBox.height">
-								<option v-for="(height, index) in possibleUserBoxDimensions.heights" :key="index" :value="height">
-									{{ height }}
-								</option>
-							</o-select>
-							<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
-						</o-field>
+					<o-field label="compartment width:">
+						<o-select v-model="activeBox.width">
+							<option v-for="(width, index) in possibleUserBoxDimensions.widths" :key="index" :value="width">
+								{{ width }}
+							</option>
+						</o-select>
+						<div class="afterSelectText">
+							{{ unitType[unit] }}
+						</div>
+					</o-field>
+					<h4>Choose if the compartment should have a connection on a side</h4>
+					<o-field>
+						<o-checkbox v-model="activeBox.connectorLeft" variant="warning"> Connection to the left side </o-checkbox>
 
-						<o-field label="compartment width:">
-							<o-select v-model="activeBox.width">
-								<option v-for="(width, index) in possibleUserBoxDimensions.widths" :key="index" :value="width">
-									{{ width }}
-								</option>
-							</o-select>
-							<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
-						</o-field>
-							<h4>Choose if the compartment should have a connection on a side</h4>
-						<o-field>
-							<o-checkbox v-model="activeBox.connectorLeft" variant="warning"> Connection to the left side </o-checkbox>
-
-							<o-checkbox v-model="activeBox.connectorRight" variant="warning"> Connection to the right side </o-checkbox>
-						</o-field>
-						<h4>Choose if the compartment should have a backside(improves stability)</h4>
-						<o-field>
-							<o-checkbox v-model="activeBox.backSide" variant="warning"> Backside </o-checkbox>
-						</o-field>
-						<o-button @click="downloadBoxSVG(activeBox, material, machine, unit)">Download SVGs of compartment</o-button>
-						<o-button @click="deleteBox()">Delete Box</o-button>
+						<o-checkbox v-model="activeBox.connectorRight" variant="warning"> Connection to the right side </o-checkbox>
+					</o-field>
+					<h4>Choose if the compartment should have a backside(improves stability)</h4>
+					<o-field>
+						<o-checkbox v-model="activeBox.backSide" variant="warning"> Backside </o-checkbox>
+					</o-field>
+					<o-button @click="downloadBoxSVG(activeBox, material, machine, unit)">Download SVGs of compartment</o-button>
+					<o-button @click="deleteBox()">Delete Box</o-button>
 				</div>
 			</div>
 
 			<!-- <o-button @click="createBoxToArray(userBoxes, shelf, possibleUserBoxDimensions)">Add Box</o-button> -->
 			<o-button @click="downloadBoxesSVG(userBoxes, material, machine, unit)">Download SVGs of all compartments</o-button>
 		</div>
-		<div v-else> Just click on a Compartment to show its details</div>
+		<div v-else>Just click on a Compartment to show its details</div>
 	</div>
 </template>
 
@@ -242,13 +246,12 @@ export default {
 			required: true,
 		},
 		unit: {
-            type: String as PropType<Unit>,
-            default: 'Millimeter',
-        },
+			type: String as PropType<Unit>,
+			default: 'Millimeter',
+		},
 	},
 
 	setup(props) {
-
 		const store = useActiveBoxStore();
 
 		const activeBox = computed(() => store.activeBox);
@@ -263,14 +266,12 @@ export default {
 
 		const userBoxes = reactive<Box[]>([]);
 
-		const possibleBasicBoxDimensions = computed(
-			(): BoxDimensions => calculatePossibleBasicBoxDimensions(shelf, machine, basicBoxSteps),
-		);
+		const possibleBasicBoxDimensions = computed((): BoxDimensions => calculatePossibleBasicBoxDimensions(shelf, machine, basicBoxSteps));
 
 		const basicBox = reactive<Box>(createBox(shelf, possibleBasicBoxDimensions.value));
 
-		const possibleUserBoxDimensions: ComputedRef<BoxDimensions> = computed(
-			(): BoxDimensions => calculatePossibleUserBoxDimensions(shelf, machine.processingArea, basicBox, userBoxSteps),
+		const possibleUserBoxDimensions: ComputedRef<BoxDimensions> = computed((): BoxDimensions =>
+			calculatePossibleUserBoxDimensions(shelf, machine.processingArea, basicBox, userBoxSteps),
 		);
 
 		const invalidBoxes = ref<Box[]>([]);
@@ -319,7 +320,7 @@ export default {
 		}
 
 		function fillTestBoxes(): void {
-			if(possibleUserBoxDimensions.value.heights.length > 0) {
+			if (possibleUserBoxDimensions.value.heights.length > 0) {
 				const testBoxes = reactive<Box[]>(createTestBoxes(shelf, possibleUserBoxDimensions.value));
 				testBoxes.forEach((box) => userBoxes.push(box));
 			}

@@ -1,5 +1,12 @@
 import { type Shelf, type Box } from './calculator';
-import { GridStack, type GridHTMLElement, type GridItemHTMLElement, type GridStackNode, type GridStackOptions, type GridStackWidget } from 'gridstack';
+import {
+	GridStack,
+	type GridHTMLElement,
+	type GridItemHTMLElement,
+	type GridStackNode,
+	type GridStackOptions,
+	type GridStackWidget,
+} from 'gridstack';
 import { type BoxGridChange, updateBoxGridPosition, updateBoxSize } from './box';
 import { useActiveBoxStore } from '@/store/activeBox';
 

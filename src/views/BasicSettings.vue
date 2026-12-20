@@ -2,8 +2,8 @@
 	<div class="container--molecule">
 		<h1>Basic Settings</h1>
 
-        <!-- Button to fill in Testdata -->
-        <o-button @click="fillTestData">Fill with Example Data</o-button>
+		<!-- Button to fill in Testdata -->
+		<o-button @click="fillTestData">Fill with Example Data</o-button>
 
 		<div class="container--atom">
 			<div class="container--atom__inner">
@@ -33,40 +33,40 @@
 
 				<o-field v-if="machineRef.dogboneRadius" :label="`Dogbone radius:`">
 					<o-input icon="diameter" type="number" v-model.number="machineRef.dogboneRadius" />
-				<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
 				</o-field>
 
 				<o-field v-if="!machineRef.dogboneRadius" :label="`Curv:`">
-					<o-input type="number" v-model.number="machineRef.tolerance" min=0 oninput="validity.valid||(value='');" />
-					<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
+					<o-input type="number" v-model.number="machineRef.tolerance" min="0" oninput="validity.valid || (value = '')" />
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
 				</o-field>
 
 				<h2>Enter the specifications of your Processing</h2>
 
 				<o-field :label="`Longer Side:`" variant="#222">
-					<o-input type="number" v-model.number="machineRef.processingArea.longSide" min=0 oninput="validity.valid||(value='');" />
-					<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
+					<o-input type="number" v-model.number="machineRef.processingArea.longSide" min="0" oninput="validity.valid || (value = '')" />
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
 				</o-field>
 
 				<o-field :label="`Shorter Side:`">
-					<o-input type="number" v-model.number="machineRef.processingArea.shortSide" min=0 oninput="validity.valid||(value='');" />
-					<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
-				</o-field>		
+					<o-input type="number" v-model.number="machineRef.processingArea.shortSide" min="0" oninput="validity.valid || (value = '')" />
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
+				</o-field>
 
 				<o-field :label="`Material Thickness:`">
-					<o-input type="number" v-model.number="materialRef.thickness" min=0 oninput="validity.valid||(value='');" />
-					<div class="afterSelectText"> 
-								{{unitType[unit]}}
-							</div>
-				</o-field>		
+					<o-input type="number" v-model.number="materialRef.thickness" min="0" oninput="validity.valid || (value = '')" />
+					<div class="afterSelectText">
+						{{ unitType[unit] }}
+					</div>
+				</o-field>
 			</div>
 		</div>
 
@@ -103,7 +103,7 @@ import { registerIcons } from '@/Icons';
 registerIcons({
 	mdiDiameter,
 	mdiDiameterOutline,
-	mdiMagnify
+	mdiMagnify,
 });
 
 const testProcessingArea = reactive({
@@ -129,39 +129,38 @@ export default {
 		material: {
 			type: Object as () => Material,
 			required: true,
-        },
-        unit: {
-            type: String as PropType<Unit>,
-            required: true,
-        },
+		},
+		unit: {
+			type: String as PropType<Unit>,
+			required: true,
+		},
 	},
 
 	setup(props, context) {
-
 		const machineRef = ref<Machine>(props.machine);
 
 		const unitRef = ref<Unit>(props.unit);
 
 		const materialRef = reactive<Material>(props.material);
 
-		watch( unitRef, () => {
+		watch(unitRef, () => {
 			context.emit('update:unit', unitRef.value);
 		});
 
-		watch( machineRef, () => {
+		watch(machineRef, () => {
 			context.emit('update:machine', machineRef.value);
 		});
 
-		watch( materialRef, () => {
+		watch(materialRef, () => {
 			context.emit('update:material', materialRef);
 		});
 
 		// Fills in Testdata to show User possible Inputs
 		function fillTestData(): void {
 			machineRef.value.processingArea = testProcessingArea;
-            machineRef.value.tolerance = 3;
-            materialRef.type = testMaterial.type;
-            materialRef.thickness = testMaterial.thickness;
+			machineRef.value.tolerance = 3;
+			materialRef.type = testMaterial.type;
+			materialRef.thickness = testMaterial.thickness;
 		}
 
 		return {
@@ -170,9 +169,9 @@ export default {
 			machineRef,
 			machines,
 			unitRef,
-            
-            //Functions
-            fillTestData,
+
+			//Functions
+			fillTestData,
 		};
 	},
 };
