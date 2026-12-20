@@ -175,11 +175,11 @@ export default {
 	issues: {
 		floating: '{c} has nothing below it. Move it down onto the floor or onto another compartment.',
 		unsupportedBoth:
-			'Both side panels of {c} do not stand on a side panel below, only on a top panel, so {c} can wobble. Line up its sides with the compartments below.',
+			'Both sides of {c} stick out past the compartments below it, so {c} can tip. Move it so it stands fully on the compartments below.',
 		unsupportedLeft:
-			'The left side panel of {c} does not stand on a side panel below, only on a top panel, so {c} can wobble. Line up its sides with the compartments below.',
+			'The left side of {c} sticks out past the compartments below it, so {c} can tip. Move it so it stands fully on the compartments below.',
 		unsupportedRight:
-			'The right side panel of {c} does not stand on a side panel below, only on a top panel, so {c} can wobble. Line up its sides with the compartments below.',
+			'The right side of {c} sticks out past the compartments below it, so {c} can tip. Move it so it stands fully on the compartments below.',
 		noPartnerRight: '{c} has a connection on the right, but no connected compartment there.',
 		noPartnerLeft: '{c} has a connection on the left, but no connected compartment there.',
 		noSharedPanel: '{a} and {b} cannot be connected: their top and bottom panels are at different heights.',
@@ -193,17 +193,21 @@ export default {
 		side: 'Side panel',
 		leftSide: 'Left side panel',
 		rightSide: 'Right side panel',
-		plate: 'Top/bottom panel',
+		bottom: 'Bottom panel',
+		top: 'Top panel',
 		back: 'Back panel',
 		connector: 'Connector',
+		key: 'Key',
 		/** Engraved onto the parts: only A-Z, ÄÖÜ, digits and - + . , / ( ) : */
 		engraved: {
 			side: 'SIDE',
 			leftSide: 'LEFT SIDE',
 			rightSide: 'RIGHT SIDE',
-			plate: 'TOP/BOTTOM',
+			bottom: 'BOTTOM',
+			top: 'TOP',
 			back: 'BACK',
 			connector: 'CONNECTOR',
+			key: 'KEY',
 			play: 'PLAY',
 		},
 	},
@@ -238,6 +242,7 @@ export default {
 			total: 'Parts in total: {n}',
 			compartment: 'Compartment {c} ({size})',
 			connectors: 'Connectors (join compartments standing side by side)',
+			keys: 'Keys (hold stacked compartments in place)',
 		},
 	},
 	guide: {
@@ -254,29 +259,28 @@ export default {
 		step: {
 			cut: 'Cut all {n} parts. Cut the red lines as an engraving (low power, or a V-bit on a CNC router), the black lines all the way through.',
 			clean: 'Take the parts out of the sheet and remove burn marks or splinters at the edges with fine sandpaper. Do not sand the tabs, or the joints become loose.',
-			sort: 'Sort the parts into piles by the compartment number engraved on them (C1, C2, …). The connectors are the same for all compartments.',
+			sort: 'Sort the parts into piles by the compartment number engraved on them (C1, C2, …). The connectors and keys are the same for all compartments.',
 			testFit:
-				'Push a tab of a top/bottom panel into a slot of a side panel. It should go in by hand or with light taps and hold without glue. If it is too tight or too loose, cut the test piece from the material step and set the joint play.',
-			backToPlate:
-				'Push the bottom tab of the BACK panel into the slot of a TOP/BOTTOM panel, near its back edge. The engraved text on the back panel is upright.',
-			secondPlate: 'Put the second TOP/BOTTOM panel onto the top tab of the back panel. You now have a U-shape lying on its side.',
-			sideFlat:
-				'Lay {side} flat on the table, engraved text upright, the slots for the back panel at the back. Lower the U-shape onto it so all tabs go into the slots.',
-			plateIntoSide: 'Lay {side} flat on the table and push both TOP/BOTTOM panels into its slots, the engraved text readable from the front.',
-			secondSide: 'Put the second side panel onto the free tabs on top and press it down evenly.',
+				'Push a tab of a BOTTOM panel into a notch at the edge of a side panel. It should go in by hand or with light taps and hold without glue. If it is too tight or too loose, cut the test piece from the material step and set the joint play.',
+			plateIntoSide:
+				'Lay {side} flat on the table, engraved text upright. Push the BOTTOM panel into the notches along its bottom edge and the TOP panel into the notches along its top edge, their engraved text readable from the front.',
+			backIntoSide:
+				'Push the side tabs of the BACK panel into the slots near the back edge, between the two panels, the engraved text upright.',
+			secondSide: 'Put the second side panel onto the free tabs on top and press it down evenly, until the tabs end flush with its outside.',
 			secondSideRight:
-				'Put the RIGHT SIDE panel onto the free tabs on top and press it down evenly. The side panels with the extra slots go where a neighbouring compartment is connected.',
+				'Put the RIGHT SIDE panel onto the free tabs on top and press it down evenly, until the tabs end flush with its outside. The side panels with the extra notch in the middle go where a neighbouring compartment is connected.',
 			standUp: 'Stand the compartment upright, the opening at the front.',
+			keys: 'Put a KEY, narrow half down, into the narrow slot in the top panel of {below} that this compartment will cover (one key for each compartment below). Its step rests on the panel and the wide half sticks up.',
+			connectorOut:
+				'Before you place it: push a CONNECTOR from below into the notch in the middle of the bottom edge of its right side panel, until it sits in the T-shaped notch of the BOTTOM panel. Half of it sticks out to the right, for {b}.',
 			placeOnFloor: 'Place it on the floor at its position in the shelf.',
 			placeOnTop:
-				'Place it on top of {below}: the notches at the bottom of its side panels go onto the tabs at the top of the side panels below.',
+				'Place it on top of {below}, so it lies flat on their top panels. Where there are keys, guide them into the wide slots of its BOTTOM panel.',
 			placeFloating: 'Warning: there is nothing below this compartment to stand on. Check the layout.',
-			connectBoth:
-				'Connect {a} and {b} with two connectors, one just above the bottom panels and one just above the top panels: push the connector through the slots of both touching side panels, then press it down into the T-shaped notches in the edges of the top/bottom panels. Do this before anything is placed on top.',
 			connectBottom:
-				'Connect {a} and {b} with a connector, just above the bottom panels: push the connector through the slots of both touching side panels, then press it down into the T-shaped notches in the edges of the top/bottom panels.',
+				'Check the connector between {a} and {b}: the half sticking out of {a} must sit in the notch at the bottom of the touching side panel of {b} and in the T-shaped notch of its BOTTOM panel. If it does not, lift {b} a little and lower it again.',
 			connectTop:
-				'Connect {a} and {b} with a connector, just above the top panels: push the connector through the slots of both touching side panels, then press it down into the T-shaped notches in the edges of the top/bottom panels. Do this before anything is placed on top.',
+				'Connect {a} and {b} at the top: drop a CONNECTOR into the notches in the middle of the top edges of both touching side panels, so its ends go into the T-shaped notches of both TOP panels. It ends flush with the top. Do this before anything is placed on top.',
 			wallFixing: 'Check that every joint is pressed in fully. A high or narrow shelf can tip over: fix it to the wall with an angle bracket.',
 		},
 	},

@@ -56,6 +56,7 @@ export const useProjectStore = defineStore('project', () => {
 		unit: 'Millimeter',
 		svgUnit: unit.value,
 		engraveLabels: options.engraveLabels,
+		boxes: userBoxes,
 	}));
 
 	/** Sizes the basic compartment can have: they divide the shelf evenly and fit on the machine */

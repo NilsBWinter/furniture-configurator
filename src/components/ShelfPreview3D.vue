@@ -17,9 +17,11 @@ const colors: Record<PartKind, number> = {
 	[PartKind.side]: 0xd9b382,
 	[PartKind.leftSide]: 0xd9b382,
 	[PartKind.rightSide]: 0xd9b382,
-	[PartKind.plate]: 0xe8c99b,
+	[PartKind.bottom]: 0xe8c99b,
+	[PartKind.top]: 0xe8c99b,
 	[PartKind.back]: 0xc49a66,
 	[PartKind.connector]: 0xa0522d,
+	[PartKind.key]: 0x2f6fb0,
 };
 
 let renderer: THREE.WebGLRenderer | undefined;
@@ -59,7 +61,7 @@ function build(): void {
 		const shape = new THREE.Shape(toVectors(part.outline));
 		shape.holes = part.holes.map((hole) => new THREE.Path(toVectors(hole)));
 		const geometry = new THREE.ExtrudeGeometry(shape, { depth: part.thickness, bevelEnabled: false, curveSegments: 1 });
-		const highlighted = part.boxId === props.highlight && part.kind !== PartKind.connector;
+		const highlighted = part.boxId === props.highlight && part.kind !== PartKind.connector && part.kind !== PartKind.key;
 		// The outlines are laid in mirrored for some parts, so both faces are drawn
 		const material = new THREE.MeshStandardMaterial({ color: highlighted ? 0xff8a3d : colors[part.kind], side: THREE.DoubleSide });
 		const mesh = new THREE.Mesh(geometry, material);

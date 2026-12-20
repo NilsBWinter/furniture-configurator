@@ -31,14 +31,14 @@
 								<td><PartPreview :box="compartment.box" :kind="part.kind" :number="compartment.number" :max-size="70" /></td>
 							</tr>
 						</template>
-						<tr v-if="list.connectors" class="cut-list__first">
-							<td>
+						<tr v-for="(shared, index) in sharedParts" :key="shared.kind" :class="{ 'cut-list__first': index === 0 }">
+							<td v-if="index === 0" :rowspan="sharedParts.length">
 								<strong>{{ $t('cut.all') }}</strong>
 							</td>
-							<td>{{ partName(list.connectors.kind) }}</td>
-							<td>{{ list.connectors.quantity }}×</td>
-							<td>{{ formatSize(list.connectors.width, list.connectors.height, project.unit) }}</td>
-							<td><PartPreview :box="project.userBoxes[0]" :kind="list.connectors.kind" :max-size="70" /></td>
+							<td>{{ partName(shared.kind) }}</td>
+							<td>{{ shared.quantity }}×</td>
+							<td>{{ formatSize(shared.width, shared.height, project.unit) }}</td>
+							<td><PartPreview :box="project.userBoxes[0]" :kind="shared.kind" :max-size="70" /></td>
 						</tr>
 					</tbody>
 				</table>
@@ -79,7 +79,7 @@
 import { computed, ref } from 'vue';
 import { formatLength, formatSize } from '@/logic/units';
 import { useProjectStore } from '@/store/project';
-import { PartKind, compartmentLabel, cutList, partFileName, partName } from '@/logic/shelf';
+import { PartKind, type Part, compartmentLabel, cutList, partFileName, partName } from '@/logic/shelf';
 import { downloadBoxesSVG } from '@/logic/svg';
 import { printElement } from '@/logic/print';
 import PartPreview from '@/components/PartPreview.vue';
@@ -88,6 +88,8 @@ import { downloadSheets, nestShelf } from '@/logic/nesting';
 const project = useProjectStore();
 const material = project.material;
 const list = computed(() => cutList(project.userBoxes, project.material, 'Millimeter'));
+/** Connectors and keys: the same for the whole shelf */
+const sharedParts = computed(() => [list.value.connectors, list.value.keys].filter((part): part is Part => part !== undefined));
 
 const nested = computed(() => nestShelf(project.userBoxes, project.exportSettings));
 

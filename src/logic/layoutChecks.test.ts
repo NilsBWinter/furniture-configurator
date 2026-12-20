@@ -33,14 +33,23 @@ describe('checkLayout', () => {
 		expect(issues[0].message).toMatch(/C1 has nothing below/);
 	});
 
-	it('warns when a side panel does not stand on a side panel', () => {
-		const wide = at(0, 3, 1, 2);
-		const offset = at(1, 2);
-		const issues = checkLayout([wide, offset], context);
+	it('warns when a compartment sticks out past the compartments below it', () => {
+		const narrow = at(1, 3);
+		const wide = at(0, 2, 1, 2);
+		const issues = checkLayout([narrow, wide], context);
 		expect(issues).toMatchObject([{ kind: 'unsupportedSide', severity: 'warning' }]);
-		expect(issues[0].message).toMatch(/The left side panel of C2 does not stand/);
+		expect(issues[0].message).toMatch(/The left side of C2 sticks out/);
+		expect(kinds([at(0, 3), at(0, 2, 1, 2)])).toEqual(['unsupportedSide']);
+		// a compartment three cells wide does not fit on this machine: check with a large one
+		const large = { ...context, machine: { ...machine, processingArea: { longSide: 2000, shortSide: 1000 } } };
+		expect(checkLayout([at(1, 3), at(0, 2, 1, 3)], large)[0].message).toMatch(/Both sides of C2/);
+	});
+
+	it('lets compartments stand anywhere on the ones below: panel on panel, no side panel needed', () => {
+		expect(kinds([at(0, 3, 1, 2), at(1, 2)])).toEqual([]);
 		expect(kinds([at(0, 3, 1, 2), at(0, 2, 1, 2)])).toEqual([]);
-		expect(kinds([at(0, 3, 1, 2), at(0, 2)])).toEqual(['unsupportedSide']);
+		// a wide one across two narrow ones, its middle over the side panels between them
+		expect(kinds([at(0, 3), at(1, 3), at(0, 2, 1, 2)]).filter((k) => k !== 'notConnected')).toEqual([]);
 	});
 
 	it('warns about connections without a partner or a shared panel height', () => {
@@ -67,11 +76,12 @@ describe('checkLayout', () => {
 		const small = { ...machine, processingArea: { longSide: 600, shortSide: 400 } };
 		const issues = checkLayout([at(0, 3, 1, 2)], { ...context, machine: small });
 		expect(issues).toMatchObject([{ kind: 'partTooBig', severity: 'error' }]);
-		expect(issues[0].message).toMatch(/top\/bottom panel/);
+		expect(issues[0].message).toMatch(/bottom panel/);
 	});
 
 	it('finds compartments too small for the material', () => {
-		expect(kinds([at(0, 3)], { ...context, material: { thickness: 60 } })).toContain('tooLow');
+		expect(kinds([at(0, 3)], { ...context, material: { thickness: 100 } })).toContain('tooLow');
+		expect(kinds([at(0, 3)], { ...context, material: { thickness: 60 } })).not.toContain('tooLow');
 	});
 
 	it('checks the bed size both ways, with the kerf', () => {

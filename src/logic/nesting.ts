@@ -156,7 +156,8 @@ function placedModel(model: IModel, x: number, y: number, rotated: boolean): IMo
  * All parts of the shelf, packed onto sheets of the machine bed's size, with a margin of 5 mm
  * at the edges and between the parts. Every part is cut from the sheet as often as needed.
  */
-export function nestShelf(boxes: readonly Box[], settings: ExportSettings): NestedSheets {
+export function nestShelf(boxes: readonly Box[], exportSettings: ExportSettings): NestedSheets {
+	const settings = { ...exportSettings, boxes };
 	const { machine, unit } = settings;
 	const mm = makerjs.units.conversionScale(unitType.Millimeter, unitType[unit]);
 	const margin = 5 * mm;
@@ -180,6 +181,7 @@ export function nestShelf(boxes: readonly Box[], settings: ExportSettings): Nest
 	const first = list.compartments[0];
 	for (let i = 0; first && i < (list.connectors?.quantity ?? 0); i++)
 		addItem(first.box, PartKind.connector, undefined, partName(PartKind.connector));
+	for (let i = 0; first && i < (list.keys?.quantity ?? 0); i++) addItem(first.box, PartKind.key, undefined, partName(PartKind.key));
 
 	const result = pack(items, sheetWidth - 2 * margin, sheetHeight - 2 * margin, margin);
 	const sheets = result.sheets.map((placements) => {

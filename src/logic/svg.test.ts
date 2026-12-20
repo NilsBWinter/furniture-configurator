@@ -63,7 +63,7 @@ describe('SVG downloads', () => {
 	it('names the files with the quantity to cut', () => {
 		const single = at(0, 0, 200, 600);
 		const files = unzipSync(compartmentZip(single, [single], settings));
-		expect(Object.keys(files).sort()).toEqual(['cut-list.txt', 'side panel (cut 2x).svg', 'top-bottom panel (cut 2x).svg']);
+		expect(Object.keys(files).sort()).toEqual(['bottom panel (cut 1x).svg', 'cut-list.txt', 'side panel (cut 2x).svg', 'top panel (cut 1x).svg']);
 		expect(strFromU8(files['cut-list.txt'])).toContain('2x   Side panel');
 	});
 
@@ -76,16 +76,32 @@ describe('SVG downloads', () => {
 		const files = unzipSync(shelfZip([left, right], settings));
 		const names = Object.keys(files).filter((name) => !name.endsWith('/'));
 		expect(names.sort()).toEqual([
+			'C1 200x600/bottom panel (cut 1x).svg',
 			'C1 200x600/left side panel (cut 1x).svg',
 			'C1 200x600/right side panel (cut 1x).svg',
-			'C1 200x600/top-bottom panel (cut 2x).svg',
+			'C1 200x600/top panel (cut 1x).svg',
+			'C2 200x600/bottom panel (cut 1x).svg',
 			'C2 200x600/left side panel (cut 1x).svg',
 			'C2 200x600/right side panel (cut 1x).svg',
-			'C2 200x600/top-bottom panel (cut 2x).svg',
+			'C2 200x600/top panel (cut 1x).svg',
 			'connector (cut 2x).svg',
 			'cut-list.txt',
 		]);
 		expect(strFromU8(files['connector (cut 2x).svg'])).toBe(getSVG(left, material, lasercutter, Components.connector));
+	});
+
+	it('adds the keys, and their slots in the panels, where a compartment stands on another', () => {
+		const lower = at(0, 1, 200, 600);
+		const upper = at(0, 0, 200, 600);
+		const files = unzipSync(shelfZip([lower, upper], settings));
+		expect(Object.keys(files)).toContain('key (cut 1x).svg');
+		// A slot adds a closed shape to the drawing: more move-to commands
+		const slots = (name: string) => (strFromU8(files[name]).match(/M/g) ?? []).length;
+		expect(slots('C1 200x600/top panel (cut 1x).svg')).toBeGreaterThan(slots('C2 200x600/top panel (cut 1x).svg'));
+		expect(slots('C2 200x600/bottom panel (cut 1x).svg')).toBeGreaterThan(slots('C1 200x600/bottom panel (cut 1x).svg'));
+		// the upper compartment brings its key along
+		expect(Object.keys(unzipSync(compartmentZip(upper, [lower, upper], settings)))).toContain('key (cut 1x).svg');
+		expect(Object.keys(unzipSync(compartmentZip(lower, [lower, upper], settings)))).not.toContain('key (cut 1x).svg');
 	});
 
 	it('names compartments by their number and size', () => {
@@ -108,13 +124,24 @@ describe('engraved labels', () => {
 		expect(label.high[1]).toBeLessThan(part.high[1]);
 	});
 
+	it('keeps the label of the top and bottom panels clear of the key slots in the middle', () => {
+		const model = partModel(exampleBox(), PartKind.top, 3, settings);
+		const label = makerjs.measure.modelExtents(model.models!.label)!;
+		const part = makerjs.measure.modelExtents(model.models!.part)!;
+		const middle = (part.low[1] + part.high[1]) / 2;
+		expect(label.high[1]).toBeLessThan(middle - material.thickness!);
+		expect(label.low[1]).toBeGreaterThan(part.low[1]);
+	});
+
 	it('leaves the label out when switched off', () => {
 		expect(partSVG(exampleBox(), PartKind.side, 3, { ...settings, engraveLabels: false })).not.toContain('#ff0000');
 	});
 
 	it('names the parts with their compartment', () => {
-		expect(partLabelText(PartKind.plate, 3)).toBe('C3 TOP/BOTTOM');
+		expect(partLabelText(PartKind.top, 3)).toBe('C3 TOP');
+		expect(partLabelText(PartKind.bottom, 3)).toBe('C3 BOTTOM');
 		expect(partLabelText(PartKind.connector, 3)).toBe('CONNECTOR');
+		expect(partLabelText(PartKind.key, 3)).toBe('KEY');
 	});
 
 	it('runs the label upwards on narrow parts', () => {
@@ -128,8 +155,8 @@ describe('engraved labels', () => {
 describe('SVG unit', () => {
 	it('converts the drawing to the unit of the file', () => {
 		const settings = { material, machine: lasercutter, unit: 'Millimeter' as const };
-		const mm = partSVG(exampleBox(), PartKind.plate, 1, settings);
-		const inch = partSVG(exampleBox(), PartKind.plate, 1, { ...settings, svgUnit: 'Inch' });
+		const mm = partSVG(exampleBox(), PartKind.bottom, 1, settings);
+		const inch = partSVG(exampleBox(), PartKind.bottom, 1, { ...settings, svgUnit: 'Inch' });
 		const size = (svg: string) => /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg)!.slice(1).map(Number);
 		expect(inch).toContain('in"');
 		expect(size(inch)[0] * 25.4).toBeCloseTo(size(mm)[0], 1);

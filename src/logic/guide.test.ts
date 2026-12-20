@@ -28,8 +28,9 @@ describe('buildGuide', () => {
 		expect(guide.map(sectionTitle)).toEqual(['Before you start', 'Compartment C1', 'Compartment C2', 'Finish']);
 		expect(guide[0].steps[0]).toEqual({ type: 'cut', parts: 9 });
 
-		expect(types(guide[1].steps)).toEqual(['backToPlate', 'secondPlate', 'sideFlat', 'secondSide', 'standUp', 'placeOnFloor']);
-		expect(types(guide[2].steps)).toEqual(['plateIntoSide', 'secondSide', 'standUp', 'placeOnTop']);
+		expect(types(guide[1].steps)).toEqual(['plateIntoSide', 'backIntoSide', 'secondSide', 'standUp', 'placeOnFloor']);
+		expect(types(guide[2].steps)).toEqual(['plateIntoSide', 'secondSide', 'standUp', 'keys', 'placeOnTop']);
+		expect(guide[2].steps[3]).toEqual({ type: 'keys', below: [1] });
 		expect(guide[2].steps.at(-1)).toEqual({ type: 'placeOnTop', below: [1] });
 	});
 
@@ -61,16 +62,34 @@ describe('buildGuide', () => {
 		expect(stepText(guide[1].steps[0])).toContain('LEFT SIDE');
 	});
 
-	it('connects neighbours once both stand, the top connector before stacking', () => {
+	it('pushes the bottom connector into the left compartment before placing it, the top one in once both stand', () => {
 		const a = at(0, 1, 1, 1, { right: true });
 		const b = at(1, 1, 1, 1, { left: true });
 		const above = at(0, 0);
 		const guide = buildGuide([a, b, above], 0);
-		expect(guide[1].steps.some((step) => step.type === 'connect')).toBe(false);
-		const connect = guide[2].steps.at(-1)!;
-		expect(connect).toEqual({ type: 'connect', left: 1, right: 2, bottom: true, top: true });
-		expect(stepText(connect)).toContain('two connectors');
-		expect(stepText(connect)).toContain('before anything is placed on top');
+		expect(types(guide[1].steps).slice(-2)).toEqual(['connectorOut', 'placeOnFloor']);
+		expect(stepText(guide[1].steps.at(-2)!)).toContain('sticks out to the right, for C2');
+		expect(guide[2].steps.slice(-3)).toEqual([
+			{ type: 'placeOnFloor' },
+			{ type: 'connectBottom', left: 1, right: 2 },
+			{ type: 'connectTop', left: 1, right: 2 },
+		]);
+		expect(stepText(guide[2].steps.at(-1)!)).toContain('before anything is placed on top');
+	});
+
+	it('connects a tall compartment at the top once the stack beside it is high enough', () => {
+		const tall = at(0, 0, 2, 1, { right: true });
+		const lower = at(1, 1, 1, 1, { left: true });
+		const upper = at(1, 0, 1, 1, { left: true });
+		const guide = buildGuide([tall, lower, upper], 0);
+		expect(sectionTitle(guide[1])).toBe('Compartment C1');
+		expect(types(guide[1].steps)).toContain('connectorOut');
+		expect(types(guide[2].steps)).toContain('connectBottom');
+		expect(guide[3].steps.slice(-3)).toEqual([
+			{ type: 'keys', below: [2] },
+			{ type: 'placeOnTop', below: [2] },
+			{ type: 'connectTop', left: 1, right: 3 },
+		]);
 	});
 
 	it('has a text for every step', () => {

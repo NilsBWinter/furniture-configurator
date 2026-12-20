@@ -42,7 +42,8 @@ describe('example projects', () => {
 		expect(connections.some((c) => c.top && c.bottom)).toBe(true);
 
 		const kinds = cutList(project.userBoxes, project.material, project.unit).compartments.flatMap((c) => c.parts.map((p) => p.kind));
-		for (const kind of [PartKind.side, PartKind.leftSide, PartKind.rightSide, PartKind.plate, PartKind.back]) expect(kinds).toContain(kind);
+		for (const kind of [PartKind.side, PartKind.leftSide, PartKind.rightSide, PartKind.bottom, PartKind.top, PartKind.back])
+			expect(kinds).toContain(kind);
 
 		const steps = buildGuide(project.userBoxes, 0, project.rows).flatMap((s) => s.steps);
 		expect(steps.filter((s) => s.type === 'placeOnTop').length).toBeGreaterThanOrEqual(2);
