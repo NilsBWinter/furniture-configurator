@@ -1,15 +1,21 @@
 import makerjs, { unitType } from 'makerjs';
 import { type Machine, type Material, type Unit, machineTypes, machines } from './calculator';
 
-/** A typical machine; sizes in millimeters */
+/**
+ * A machine; sizes in millimeters. Either a typical size ('size') or a
+ * specific machine model ('model') with the values of that machine.
+ */
 export interface MachinePreset {
 	id: string;
 	name: string;
+	group: 'size' | 'model';
 	type: machineTypes;
 	longSide: number;
 	shortSide: number;
 	kerf?: number;
 	dogboneRadius?: number;
+	/** The material presets the machine cuts well; all of its type when left out */
+	materials?: string[];
 }
 
 /** A typical sheet material; thickness in millimeters */
@@ -22,10 +28,58 @@ export interface MaterialPreset {
 }
 
 export const machinePresets: MachinePreset[] = [
-	{ id: 'laser-small', name: 'Small laser cutter (600 × 400 mm)', type: machineTypes.LASERCUTTER, longSide: 600, shortSide: 400, kerf: 0.2 },
-	{ id: 'laser-medium', name: 'Medium laser cutter (1000 × 600 mm)', type: machineTypes.LASERCUTTER, longSide: 1000, shortSide: 600, kerf: 0.2 },
-	{ id: 'laser-large', name: 'Large laser cutter (1300 × 900 mm)', type: machineTypes.LASERCUTTER, longSide: 1300, shortSide: 900, kerf: 0.25 },
-	{ id: 'cnc-router', name: 'CNC router (2500 × 1250 mm)', type: machineTypes.CNC, longSide: 2500, shortSide: 1250, dogboneRadius: 3 },
+	{
+		id: 'laser-small',
+		name: 'Small laser cutter (600 × 400 mm)',
+		group: 'size',
+		type: machineTypes.LASERCUTTER,
+		longSide: 600,
+		shortSide: 400,
+		kerf: 0.2,
+	},
+	{
+		id: 'laser-medium',
+		name: 'Medium laser cutter (1000 × 600 mm)',
+		group: 'size',
+		type: machineTypes.LASERCUTTER,
+		longSide: 1000,
+		shortSide: 600,
+		kerf: 0.2,
+	},
+	{
+		id: 'laser-large',
+		name: 'Large laser cutter (1300 × 900 mm)',
+		group: 'size',
+		type: machineTypes.LASERCUTTER,
+		longSide: 1300,
+		shortSide: 900,
+		kerf: 0.25,
+	},
+	{
+		id: 'cnc-router',
+		name: 'CNC router (2500 × 1250 mm)',
+		group: 'size',
+		type: machineTypes.CNC,
+		longSide: 2500,
+		shortSide: 1250,
+		dogboneRadius: 3,
+	},
+	/*
+	 * SCULPFUN S30 series (5, 10 and 20 W diode laser). The bed is sold as
+	 * 410 × 400 mm; with the limit switches fitted about 385 × 380 mm can be
+	 * reached. The blue diode light passes through clear and light acrylic,
+	 * so only wood-based sheets are offered.
+	 */
+	{
+		id: 'sculpfun-s30',
+		name: 'SCULPFUN S30',
+		group: 'model',
+		type: machineTypes.LASERCUTTER,
+		longSide: 385,
+		shortSide: 380,
+		kerf: 0.1,
+		materials: ['plywood-3', 'plywood-4', 'plywood-6', 'mdf-3', 'mdf-6'],
+	},
 ];
 
 export const materialPresets: MaterialPreset[] = [
@@ -73,9 +127,10 @@ export function matchingMachinePreset(machine: Machine, unit: Unit): MachinePres
 	);
 }
 
-/** The material presets for a machine type */
-export function materialPresetsFor(type: machineTypes): MaterialPreset[] {
-	return materialPresets.filter((p) => p.machine === type);
+/** The material presets for a machine type, or only those a machine model cuts well */
+export function materialPresetsFor(type: machineTypes, machinePreset?: MachinePreset): MaterialPreset[] {
+	const ids = machinePreset?.type === type ? machinePreset.materials : undefined;
+	return materialPresets.filter((p) => p.machine === type && (!ids || ids.includes(p.id)));
 }
 
 /** The material of a preset, in the unit in use */

@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/): every development phase is a minor
 release, every feature within a phase a patch release.
 
+## 2.4.0
+
+### Added
+- Machine models next to the typical machine sizes: a preset can be a
+  specific machine with its usable bed size, kerf, a note and the materials it
+  cuts well. The material step then only offers those materials and warns when
+  the chosen one does not suit the machine.
+- SCULPFUN S30 (5/10/20 W diode laser): 385 × 380 mm usable bed (410 × 400 mm
+  as sold, less with the limit switches), kerf 0.1 mm, plywood and MDF up to
+  6 mm. Acrylic is not offered, since the blue light passes through clear and
+  light acrylic.
+
 ## 2.3.4
 
 ### Added

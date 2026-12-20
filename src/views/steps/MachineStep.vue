@@ -13,10 +13,16 @@
 
 				<o-field :label="$t('machine.yours')">
 					<o-select v-model="presetId" @update:model-value="choosePreset">
-						<option v-for="preset in machinePresets" :key="preset.id" :value="preset.id">{{ $t(`presets.${preset.id}`) }}</option>
+						<optgroup :label="$t('machine.sizes')">
+							<option v-for="preset in sizePresets" :key="preset.id" :value="preset.id">{{ $t(`presets.${preset.id}`) }}</option>
+						</optgroup>
+						<optgroup :label="$t('machine.models')">
+							<option v-for="preset in modelPresets" :key="preset.id" :value="preset.id">{{ $t(`presets.${preset.id}`) }}</option>
+						</optgroup>
 						<option value="custom">{{ $t('machine.other') }}</option>
 					</o-select>
 				</o-field>
+				<p v-if="currentPreset?.group === 'model'" class="hint">{{ $t(`machine.notes.${currentPreset.id}`) }}</p>
 
 				<o-field :label="$t('machine.type')">
 					<o-select :model-value="machine.name" @update:model-value="project.setMachineType">
@@ -55,7 +61,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { machineTypes, machines } from '@/logic/calculator';
 import { useI18n } from 'vue-i18n';
@@ -71,7 +77,11 @@ const { machine, unit } = storeToRefs(project);
 const { t } = useI18n();
 const machineLabel = (name: string) => (name === machines[machineTypes.CNC].name ? t('machine.cnc') : t('machine.laser'));
 
-const presetId = ref(matchingMachinePreset(machine.value, 'Millimeter')?.id ?? 'custom');
+const sizePresets = machinePresets.filter((p) => p.group === 'size');
+const modelPresets = machinePresets.filter((p) => p.group === 'model');
+/** The preset the machine settings match now, also after they were edited or loaded */
+const currentPreset = computed(() => matchingMachinePreset(machine.value, 'Millimeter'));
+const presetId = ref(currentPreset.value?.id ?? 'custom');
 
 function choosePreset(id: string): void {
 	const preset = machinePresets.find((p) => p.id === id);
